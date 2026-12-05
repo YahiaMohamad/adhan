@@ -1,0 +1,135 @@
+import 'dart:async';
+
+import 'package:alarm/alarm.dart';
+import 'package:flutter/material.dart';
+
+import 'screens/permissions_screen.dart';
+import 'screens/ringing_screen.dart';
+import 'screens/root_screen.dart';
+import 'services/alarm_service.dart';
+import 'services/settings_service.dart';
+import 'services/system_channel.dart';
+import 'services/time_service.dart';
+import 'theme/app_theme.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Alarm.init(); // must run before runApp, or alarms never fire
+  await TimeService.init();
+  final themeMode = await SettingsService.getThemeMode();
+  runApp(AdhanApp(initialThemeMode: themeMode));
+}
+
+class AdhanApp extends StatefulWidget {
+  const AdhanApp({super.key, required this.initialThemeMode});
+  final ThemeMode initialThemeMode;
+
+  @override
+  State<AdhanApp> createState() => _AdhanAppState();
+}
+
+class _AdhanAppState extends State<AdhanApp> with WidgetsBindingObserver {
+  late ThemeMode _themeMode = widget.initialThemeMode;
+  bool? _permissionsChecked;
+  int? _ringingAlarmId;
+  StreamSubscription<AlarmSettings>? _ringSub;
+  Timer? _clockWatch;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _ringSub = Alarm.ringStream.stream.listen((settings) {
+      AlarmService.ringing = true;
+      setState(() => _ringingAlarmId = settings.id);
+    });
+    // Notice the user changing the phone's clock while the app is open.
+    _clockWatch = Timer.periodic(const Duration(seconds: 30), (_) async {
+      if (await TimeService.refresh() && _permissionsChecked == true) {
+        await AlarmService.scheduleDailyPrayers();
+      }
+    });
+    _load();
+  }
+
+  Future<void> _load() async {
+    final checked = await SettingsService.getPermissionsChecked();
+    if (!mounted) return;
+    setState(() => _permissionsChecked = checked);
+    // Every launch: arm from the phone's clock right away, then correct the
+    // clock from the internet and re-arm if it moved.
+    if (checked) await _arm(full: true);
+  }
+
+  Future<void> _arm({required bool full}) async {
+    await SystemChannel.allowAlarmsInDnd();
+    final moved = await TimeService.refresh();
+    if (full || moved) await AlarmService.scheduleDailyPrayers();
+    final synced = await TimeService.sync();
+    if (synced == true) await AlarmService.scheduleDailyPrayers();
+    AlarmService.changes.value++;
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _permissionsChecked == true) {
+      _arm(full: false);
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _ringSub?.cancel();
+    _clockWatch?.cancel();
+    super.dispose();
+  }
+
+  void _setTheme(ThemeMode mode) {
+    setState(() => _themeMode = mode);
+    SettingsService.setThemeMode(mode);
+  }
+
+  void _ringingStopped() {
+    AlarmService.ringing = false;
+    setState(() => _ringingAlarmId = null);
+    AlarmService.scheduleDailyPrayers();
+  }
+
+  Widget _home() {
+    final ringing = _ringingAlarmId;
+    if (ringing != null) {
+      return RingingScreen(alarmId: ringing, onStopped: _ringingStopped);
+    }
+    final checked = _permissionsChecked;
+    if (checked == null) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    if (!checked) {
+      return PermissionsScreen(
+        firstRun: true,
+        onFinished: (granted) {
+          setState(() => _permissionsChecked = true);
+          if (granted) _arm(full: true);
+        },
+      );
+    }
+    return RootScreen(themeMode: _themeMode, onThemeModeChanged: _setTheme);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'أذان',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: _themeMode,
+      builder: (context, child) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: child ?? const SizedBox.shrink(),
+      ),
+      home: _home(),
+    );
+  }
+}
