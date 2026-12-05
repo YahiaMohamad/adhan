@@ -1,6 +1,7 @@
 name: Release APK
 
-# Push a tag like v1.0.0 to build the APKs and publish a GitHub release.
+# Publishing a release (tag v*) or pressing "Run workflow" builds the APKs
+# and attaches them to the release named after the pubspec version.
 on:
   push:
     tags: ['v*']
@@ -50,13 +51,27 @@ jobs:
             echo "::warning::No KEYSTORE_BASE64 secret: signing with a throwaway debug key."
           fi
 
+      - name: Version
+        run: |
+          V="v$(grep '^version:' pubspec.yaml | sed -E 's/version: *([^+]*).*/\1/')"
+          echo "VERSION=$V" >> "$GITHUB_ENV"
+
       - run: flutter pub get
-      - run: flutter build apk --release --split-per-abi
+
+      # On failure, the real error is copied into an annotation on the run page.
+      - name: Build APKs
+        run: |
+          set -o pipefail
+          if ! flutter build apk --release --split-per-abi 2>&1 | tee build.log; then
+            grep -E -A25 "What went wrong|Error: |error: |e: " build.log | head -120 > errors.txt || true
+            echo "::error title=Build failed::$(sed ':a;N;$!ba;s/%/%25/g;s/\r/%0D/g;s/\n/%0A/g' errors.txt)"
+            exit 1
+          fi
 
       - name: Rename APKs
         run: |
           cd build/app/outputs/flutter-apk
-          V="${GITHUB_REF_NAME}"
+          V="$VERSION"
           mv app-arm64-v8a-release.apk "adhan-$V-arm64.apk"
           mv app-armeabi-v7a-release.apk "adhan-$V-arm32.apk"
           mv app-x86_64-release.apk "adhan-$V-x86_64.apk"
@@ -67,11 +82,11 @@ jobs:
         run: rm -f key.properties "$RUNNER_TEMP/release.jks"
 
       - uses: softprops/action-gh-release@v2
-        if: startsWith(github.ref, 'refs/tags/')
         with:
-          name: أذان ${{ github.ref_name }}
+          tag_name: ${{ env.VERSION }}
+          name: أذان ${{ env.VERSION }}
           body: |
-            حمّل **adhan-${{ github.ref_name }}-arm64.apk**، ده اللي بيشتغل على أي موبايل حديث.
+            حمّل **adhan-${{ env.VERSION }}-arm64.apk**، ده اللي بيشتغل على أي موبايل حديث.
             نسخة arm32 للموبايلات القديمة جدًا بس.
           files: |
             build/app/outputs/flutter-apk/adhan-*.apk
