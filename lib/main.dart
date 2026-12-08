@@ -7,6 +7,7 @@ import 'screens/permissions_screen.dart';
 import 'screens/ringing_screen.dart';
 import 'screens/root_screen.dart';
 import 'services/alarm_service.dart';
+import 'services/receipt_service.dart';
 import 'services/settings_service.dart';
 import 'services/system_channel.dart';
 import 'services/time_service.dart';
@@ -16,6 +17,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Alarm.init(); // must run before runApp, or alarms never fire
   await TimeService.init();
+  await ReceiptService.init();
   final themeMode = await SettingsService.getThemeMode();
   runApp(AdhanApp(initialThemeMode: themeMode));
 }

@@ -1,5 +1,7 @@
 import 'package:permission_handler/permission_handler.dart';
 
+import 'system_channel.dart';
+
 /// What the app needs from Android, in the four groups the UI shows.
 class PermissionSnapshot {
   const PermissionSnapshot({
@@ -7,14 +9,17 @@ class PermissionSnapshot {
     required this.exactAlarms,
     required this.battery,
     required this.dnd,
+    required this.fullScreen,
   });
 
   final bool notifications;
   final bool exactAlarms;
   final bool battery;
   final bool dnd;
+  final bool fullScreen;
 
-  bool get allGranted => notifications && exactAlarms && battery && dnd;
+  bool get allGranted =>
+      notifications && exactAlarms && battery && dnd && fullScreen;
 }
 
 /// Thin wrapper so screens can be tested without touching the platform.
@@ -27,6 +32,8 @@ abstract class PermissionGateway {
   Future<bool> requestBatteryUnrestricted();
   Future<bool> dndAccessGranted();
   Future<bool> requestDndAccess();
+  Future<bool> fullScreenGranted();
+  Future<bool> requestFullScreen();
 }
 
 class DevicePermissionGateway implements PermissionGateway {
@@ -64,6 +71,15 @@ class DevicePermissionGateway implements PermissionGateway {
   Future<bool> requestDndAccess() => _safe(() async =>
       (await Permission.accessNotificationPolicy.request()).isGranted);
 
+  @override
+  Future<bool> fullScreenGranted() => SystemChannel.fullScreenIntentGranted();
+
+  @override
+  Future<bool> requestFullScreen() async {
+    await SystemChannel.openFullScreenIntentSettings();
+    return SystemChannel.fullScreenIntentGranted();
+  }
+
   /// A platform that does not answer counts as "not granted" instead of
   /// crashing the first-run screen.
   Future<bool> _safe(Future<bool> Function() call) async {
@@ -84,5 +100,6 @@ class PermissionsService {
         exactAlarms: await gateway.exactAlarmsGranted(),
         battery: await gateway.batteryUnrestricted(),
         dnd: await gateway.dndAccessGranted(),
+        fullScreen: await gateway.fullScreenGranted(),
       );
 }

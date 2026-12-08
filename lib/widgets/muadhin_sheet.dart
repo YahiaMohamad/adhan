@@ -1,14 +1,16 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:just_audio/just_audio.dart';
 
 import '../models/muadhin.dart';
 import '../services/download_service.dart';
 import '../services/settings_service.dart';
+import '../services/system_channel.dart';
+import 'alarm_volume_bar.dart';
 
 /// Pick the muadhin. Tapping a voice selects it and, if needed, downloads
-/// both its recordings (normal + Fajr) once.
+/// both its recordings (normal + Fajr) once. Previews play on the alarm
+/// stream, so what you hear is what the adhan will sound like.
 class MuadhinSheet extends StatefulWidget {
   const MuadhinSheet({super.key});
 
@@ -17,20 +19,19 @@ class MuadhinSheet extends StatefulWidget {
 }
 
 class _MuadhinSheetState extends State<MuadhinSheet> {
-  final AudioPlayer _player = AudioPlayer();
-  StreamSubscription<PlayerState>? _playerSub;
+  StreamSubscription<void>? _endedSub;
   String _selectedId = Muadhin.defaultList.first.id;
-  String? _playingId;
+
+  /// '<id>' for the normal adhan, '<id>:fajr' for the Fajr one.
+  String? _playingKey;
   final Map<String, bool> _downloaded = {};
   final Map<String, double> _progress = {};
 
   @override
   void initState() {
     super.initState();
-    _playerSub = _player.playerStateStream.listen((s) {
-      if (s.processingState == ProcessingState.completed && mounted) {
-        setState(() => _playingId = null);
-      }
+    _endedSub = SystemChannel.onPreviewEnded.listen((_) {
+      if (mounted) setState(() => _playingKey = null);
     });
     _load();
   }
@@ -49,8 +50,8 @@ class _MuadhinSheetState extends State<MuadhinSheet> {
 
   @override
   void dispose() {
-    _playerSub?.cancel();
-    _player.dispose();
+    _endedSub?.cancel();
+    SystemChannel.previewStop();
     super.dispose();
   }
 
@@ -79,28 +80,38 @@ class _MuadhinSheetState extends State<MuadhinSheet> {
     }
   }
 
-  Future<void> _preview(Muadhin m) async {
-    try {
-      if (_playingId == m.id) {
-        await _player.stop();
-        setState(() => _playingId = null);
-        return;
-      }
-      await _player.stop();
-      setState(() => _playingId = m.id);
-      final local = await DownloadService.downloadedPath(m.fileName);
-      if (local != null) {
-        await _player.setFilePath(local);
-      } else {
-        await _player.setUrl(m.downloadUrl);
-      }
-      unawaited(_player.play());
-    } catch (_) {
-      if (mounted) {
-        setState(() => _playingId = null);
-        _snack('تعذر تشغيل معاينة: ${m.nameArabic}');
-      }
+  Future<void> _preview(Muadhin m, {required bool fajr}) async {
+    final key = fajr ? '${m.id}:fajr' : m.id;
+    if (_playingKey == key) {
+      await SystemChannel.previewStop();
+      if (mounted) setState(() => _playingKey = null);
+      return;
     }
+    setState(() => _playingKey = key);
+    // The downloaded file if there is one, otherwise stream it.
+    final local = await DownloadService.downloadedPath(
+        fajr ? m.fajrFileName : m.fileName);
+    final ok = await SystemChannel.previewStart(
+        local ?? (fajr ? m.fajrDownloadUrl : m.downloadUrl));
+    if (!mounted) return;
+    if (!ok) {
+      setState(() => _playingKey = null);
+      _snack('تعذر تشغيل معاينة: ${m.nameArabic}');
+    }
+  }
+
+  Widget _previewButton(Muadhin m, {required bool fajr}) {
+    final playing = _playingKey == (fajr ? '${m.id}:fajr' : m.id);
+    return TextButton.icon(
+      style: TextButton.styleFrom(
+        visualDensity: VisualDensity.compact,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+      ),
+      onPressed: () => _preview(m, fajr: fajr),
+      icon: Icon(playing ? Icons.stop_circle_outlined : Icons.play_circle_outline,
+          size: 20),
+      label: Text(playing ? 'إيقاف' : (fajr ? 'معاينة الفجر' : 'معاينة')),
+    );
   }
 
   @override
@@ -129,9 +140,11 @@ class _MuadhinSheetState extends State<MuadhinSheet> {
             Text('المؤذن', style: text.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
             const SizedBox(height: 4),
             Text(
-              'كل مؤذن ليه أذان فجر لوحده فيه «الصلاة خير من النوم». نزّله مرة واحدة، وبعدها يشتغل من غير إنترنت.',
+              'كل مؤذن ليه أذان فجر لوحده فيه «الصلاة خير من النوم». نزّله مرة واحدة، وبعدها يشتغل من غير إنترنت. المعاينة بتشتغل بصوت المنبه، يعني نفس الصوت اللي الأذان هيطلع بيه.',
               style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant, height: 1.5),
             ),
+            const SizedBox(height: 12),
+            AlarmVolumeBar(active: _playingKey != null),
             const SizedBox(height: 12),
             Flexible(
               child: ListView.builder(
@@ -143,31 +156,21 @@ class _MuadhinSheetState extends State<MuadhinSheet> {
                   final progress = _progress[m.id];
                   final done = _downloaded[m.id] == true;
 
-                  Widget trailing;
+                  Widget status;
                   if (progress != null) {
-                    trailing = SizedBox(
+                    status = SizedBox(
                       width: 32,
                       height: 32,
                       child: CircularProgressIndicator(value: progress, strokeWidth: 3),
                     );
+                  } else if (done) {
+                    status = Icon(Icons.download_done_rounded, color: scheme.primary);
                   } else {
-                    trailing = Row(mainAxisSize: MainAxisSize.min, children: [
-                      IconButton(
-                        tooltip: 'معاينة',
-                        onPressed: () => _preview(m),
-                        icon: Icon(_playingId == m.id
-                            ? Icons.stop_circle_outlined
-                            : Icons.play_circle_outline),
-                      ),
-                      if (done)
-                        Icon(Icons.download_done_rounded, color: scheme.primary)
-                      else
-                        IconButton(
-                          tooltip: 'تنزيل',
-                          onPressed: () => _download(m),
-                          icon: const Icon(Icons.download_rounded),
-                        ),
-                    ]);
+                    status = IconButton(
+                      tooltip: 'تنزيل',
+                      onPressed: () => _download(m),
+                      icon: const Icon(Icons.download_rounded),
+                    );
                   }
 
                   return Container(
@@ -178,18 +181,52 @@ class _MuadhinSheetState extends State<MuadhinSheet> {
                           : scheme.surfaceContainerHigh,
                       borderRadius: BorderRadius.circular(20),
                     ),
-                    child: ListTile(
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                      leading: Icon(
-                        selected ? Icons.radio_button_checked : Icons.radio_button_off,
-                        color: selected ? scheme.primary : scheme.outline,
-                      ),
-                      title: Text(m.nameArabic,
-                          style: TextStyle(
-                              fontWeight: selected ? FontWeight.w800 : FontWeight.w600)),
-                      subtitle: Text(m.description, style: const TextStyle(fontSize: 12)),
-                      trailing: trailing,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(20),
                       onTap: () => _select(m),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 12, 8, 8),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: Icon(
+                                selected
+                                    ? Icons.radio_button_checked
+                                    : Icons.radio_button_off,
+                                color: selected ? scheme.primary : scheme.outline,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(m.nameArabic,
+                                      style: text.titleSmall?.copyWith(
+                                          fontWeight: selected
+                                              ? FontWeight.w800
+                                              : FontWeight.w600)),
+                                  const SizedBox(height: 2),
+                                  Text(m.description,
+                                      style: text.bodySmall?.copyWith(
+                                          color: scheme.onSurfaceVariant)),
+                                  const SizedBox(height: 4),
+                                  Wrap(
+                                    spacing: 4,
+                                    children: [
+                                      _previewButton(m, fajr: false),
+                                      _previewButton(m, fajr: true),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                            status,
+                          ],
+                        ),
+                      ),
                     ),
                   );
                 },

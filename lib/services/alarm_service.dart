@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import '../models/muadhin.dart';
 import 'download_service.dart';
 import 'prayer_calculator.dart';
+import 'receipt_service.dart';
 import 'settings_service.dart';
 import 'time_service.dart';
 
@@ -55,6 +56,8 @@ class AlarmService {
     for (final a in existing) {
       if (a.id != testId) await Alarm.stop(a.id);
     }
+    // Receipts that already appeared stay; only the future ones are rebuilt.
+    await ReceiptService.clearPending();
 
     final Muadhin m = await SettingsService.getMuadhin();
     final normal = await DownloadService.downloadedPath(m.fileName);
@@ -81,14 +84,25 @@ class AlarmService {
         final audio = i == 0 ? (fajrFile ?? normal) : normal;
         if (audio == null) continue;
 
+        final id = day * 10 + i + 1;
+        // Real time → the phone's clock, which may be fast or slow.
+        final ringAt = prayerTime.add(offset);
+
         await Alarm.set(
           alarmSettings: _buildSettings(
-            id: day * 10 + i + 1,
-            // Real time → the phone's clock, which may be fast or slow.
-            dateTime: prayerTime.add(offset),
+            id: id,
+            dateTime: ringAt,
             audioPath: audio,
             title: 'حان الآن موعد أذان $name',
           ),
+        );
+
+        // A note that stays after the adhan: "أذّن الفجر الساعة 05:12".
+        await ReceiptService.schedule(
+          id: 1000 + id,
+          at: ringAt.add(ReceiptService.delay),
+          prayerName: name,
+          time: PrayerCalculator.format(ringAt),
         );
       }
     }

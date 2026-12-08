@@ -88,11 +88,11 @@ class _PermissionsScreenState extends State<PermissionsScreen>
                       ),
                     ),
                     const SizedBox(height: 20),
-                    Text('محتاجين ٤ أذونات بس',
+                    Text('محتاجين ٥ أذونات بس',
                         style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
                     const SizedBox(height: 8),
                     Text(
-                      'عشان الأذان يشتغل في معاده في أي ظرف، والشاشة مقفولة، والموبايل صامت، أو حتى وانت عامل عدم إزعاج، لازم تسمح بأربع حاجات من إعدادات الموبايل. كل زرار هنا هيوديك على الشاشة الصح على طول.',
+                      'عشان الأذان يشتغل في معاده في أي ظرف، والشاشة مقفولة، والموبايل صامت، أو حتى وانت عامل عدم إزعاج، لازم تسمح بخمس حاجات من إعدادات الموبايل. كل زرار هنا هيوديك على الشاشة الصح على طول.',
                       style: text.bodyMedium
                           ?.copyWith(color: scheme.onSurfaceVariant, height: 1.6),
                     ),
@@ -128,6 +128,14 @@ class _PermissionsScreenState extends State<PermissionsScreen>
                       button: 'فتح الإعدادات',
                       granted: s?.dnd ?? false,
                       onPressed: () => _ask(g.requestDndAccess),
+                    ),
+                    _PermissionCard(
+                      icon: Icons.phonelink_ring_rounded,
+                      title: 'تشغيل الشاشة وقت الأذان',
+                      body: 'عشان الشاشة تنوّر وتفتح على الأذان لما الموبايل مقفول.',
+                      button: 'فتح الإعدادات',
+                      granted: s?.fullScreen ?? false,
+                      onPressed: () => _ask(g.requestFullScreen),
                     ),
                   ],
                 ),

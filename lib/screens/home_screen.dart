@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../services/alarm_service.dart';
 import '../services/prayer_calculator.dart';
 import '../services/settings_service.dart';
+import '../services/system_channel.dart';
 import '../services/time_service.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -16,10 +17,11 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   late PrayerTimesData _data = PrayerCalculator.today();
   Map<String, bool> _enabled = const {};
   bool _hasAudio = true;
+  bool _alarmSilent = false;
   Timer? _timer;
 
   static const _tabular = [FontFeature.tabularFigures()];
@@ -27,6 +29,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       setState(() => _data = PrayerCalculator.today());
     });
@@ -37,15 +40,24 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _reload() async {
     final enabled = await SettingsService.getAdhanEnabled();
     final hasAudio = await AlarmService.hasAnyAdhanAudio();
+    final volume = await SystemChannel.alarmVolume();
     if (!mounted) return;
     setState(() {
       _enabled = enabled;
       _hasAudio = hasAudio;
+      _alarmSilent = volume != null && volume <= 0;
     });
+  }
+
+  // The alarm volume can be changed outside the app.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _reload();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
     AlarmService.changes.removeListener(_reload);
     super.dispose();
@@ -110,6 +122,33 @@ class _HomeScreenState extends State<HomeScreen> {
         const SizedBox(height: 18),
         _hero(scheme, text),
         const SizedBox(height: 22),
+        if (_alarmSilent) ...[
+          Container(
+            padding: const EdgeInsets.fromLTRB(18, 16, 12, 16),
+            decoration: BoxDecoration(
+              color: scheme.errorContainer,
+              borderRadius: BorderRadius.circular(22),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.volume_off_rounded, color: scheme.onErrorContainer),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'صوت المنبه على الصفر، يعني الأذان هيشتغل من غير ما تسمعه. ارفعه من هنا.',
+                    style: text.bodySmall
+                        ?.copyWith(color: scheme.onErrorContainer, height: 1.5),
+                  ),
+                ),
+                TextButton(
+                  onPressed: SystemChannel.openSoundSettings,
+                  child: const Text('اضبطه'),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+        ],
         if (!_hasAudio) ...[
           Container(
             padding: const EdgeInsets.fromLTRB(18, 16, 12, 16),

@@ -1,10 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../models/muadhin.dart';
 import '../services/alarm_service.dart';
+import '../services/download_service.dart';
 import '../services/settings_service.dart';
+import '../services/system_channel.dart';
 import '../services/time_service.dart';
+import '../widgets/alarm_volume_bar.dart';
 import '../widgets/muadhin_sheet.dart';
 import 'permissions_screen.dart';
 
@@ -25,18 +30,48 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   Muadhin? _muadhin;
   bool _syncing = false;
+  StreamSubscription<void>? _endedSub;
+
+  /// 'normal' or 'fajr' while a preview is playing, else null.
+  String? _previewing;
 
   @override
   void initState() {
     super.initState();
     AlarmService.changes.addListener(_reload);
+    _endedSub = SystemChannel.onPreviewEnded.listen((_) {
+      if (mounted) setState(() => _previewing = null);
+    });
     _reload();
   }
 
   @override
   void dispose() {
     AlarmService.changes.removeListener(_reload);
+    _endedSub?.cancel();
+    SystemChannel.previewStop();
     super.dispose();
+  }
+
+  /// Plays the selected voice on the alarm stream, the same one the adhan uses.
+  Future<void> _preview({required bool fajr}) async {
+    final key = fajr ? 'fajr' : 'normal';
+    if (_previewing == key) {
+      await SystemChannel.previewStop();
+      if (mounted) setState(() => _previewing = null);
+      return;
+    }
+    final m = _muadhin ?? await SettingsService.getMuadhin();
+    setState(() => _previewing = key);
+    final local =
+        await DownloadService.downloadedPath(fajr ? m.fajrFileName : m.fileName);
+    final ok = await SystemChannel.previewStart(
+        local ?? (fajr ? m.fajrDownloadUrl : m.downloadUrl));
+    if (!mounted) return;
+    if (!ok) {
+      setState(() => _previewing = null);
+      _snack('تعذر تشغيل المعاينة. لازم المؤذن يكون متحمّل أو يكون فيه نت.');
+    }
   }
 
   Future<void> _reload() async {
@@ -127,6 +162,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             divider,
             ListTile(
+              leading: const Icon(Icons.volume_up_rounded),
+              title: const Text('معاينة الأذان بصوت المنبه'),
+              subtitle: const Text('اسمعه بنفس الصوت اللي هيشتغل بيه، وظبط الصوت وانت سامع'),
+              trailing: Icon(_previewing == 'normal'
+                  ? Icons.stop_circle_outlined
+                  : Icons.play_circle_outline_rounded),
+              onTap: () => _preview(fajr: false),
+            ),
+            divider,
+            ListTile(
+              leading: const Icon(Icons.nightlight_round),
+              title: const Text('معاينة أذان الفجر'),
+              subtitle: const Text('فيه «الصلاة خير من النوم»'),
+              trailing: Icon(_previewing == 'fajr'
+                  ? Icons.stop_circle_outlined
+                  : Icons.play_circle_outline_rounded),
+              onTap: () => _preview(fajr: true),
+            ),
+            divider,
+            ListTile(
               leading: const Icon(Icons.play_circle_outline_rounded),
               title: const Text('جرّب الأذان'),
               subtitle: const Text('بعد 10 ثواني'),
@@ -134,6 +189,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ]),
         ),
+        const SizedBox(height: 10),
+        AlarmVolumeBar(active: _previewing != null),
         const SizedBox(height: 18),
         const _SectionLabel('الساعة'),
         Card(
@@ -155,7 +212,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           child: ListTile(
             leading: const Icon(Icons.verified_user_outlined),
             title: const Text('أذونات الأذان'),
-            subtitle: const Text('الإشعارات، المنبهات، الخلفية، عدم الإزعاج'),
+            subtitle: const Text('الإشعارات، المنبهات، الخلفية، عدم الإزعاج، الشاشة'),
             trailing: const Icon(Icons.chevron_right_rounded),
             onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
               builder: (route) => PermissionsScreen(
@@ -169,7 +226,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ),
         const SizedBox(height: 26),
-        Text('أذان · الإصدار 1.0.0',
+        Text('أذان · الإصدار 1.1.0',
             textAlign: TextAlign.center,
             style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
       ],
