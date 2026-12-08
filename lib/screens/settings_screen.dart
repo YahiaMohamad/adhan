@@ -11,6 +11,7 @@ import '../services/system_channel.dart';
 import '../services/time_service.dart';
 import '../widgets/alarm_volume_bar.dart';
 import '../widgets/muadhin_sheet.dart';
+import '../widgets/update_widgets.dart';
 import 'permissions_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -34,10 +35,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   /// 'normal' or 'fajr' while a preview is playing, else null.
   String? _previewing;
+  String _version = '';
 
   @override
   void initState() {
     super.initState();
+    SystemChannel.appVersion().then((v) {
+      if (mounted) setState(() => _version = v);
+    });
     AlarmService.changes.addListener(_reload);
     _endedSub = SystemChannel.onPreviewEnded.listen((_) {
       if (mounted) setState(() => _previewing = null);
@@ -207,6 +212,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ),
         const SizedBox(height: 18),
+        const _SectionLabel('التطبيق'),
+        Card(child: UpdateTile(currentVersion: _version)),
+        const SizedBox(height: 18),
         const _SectionLabel('الأذونات'),
         Card(
           child: ListTile(
@@ -226,7 +234,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ),
         const SizedBox(height: 26),
-        Text('أذان · الإصدار 1.1.1',
+        Text('أذان · الإصدار $_version',
             textAlign: TextAlign.center,
             style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
       ],

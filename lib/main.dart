@@ -10,6 +10,7 @@ import 'services/alarm_service.dart';
 import 'services/settings_service.dart';
 import 'services/system_channel.dart';
 import 'services/time_service.dart';
+import 'services/update_service.dart';
 import 'theme/app_theme.dart';
 
 Future<void> main() async {
@@ -56,6 +57,8 @@ class _AdhanAppState extends State<AdhanApp> with WidgetsBindingObserver {
     final checked = await SettingsService.getPermissionsChecked();
     if (!mounted) return;
     setState(() => _permissionsChecked = checked);
+    // Every launch: quietly look for a newer release on GitHub.
+    UpdateService.check();
     // Every launch: arm from the phone's clock right away, then correct the
     // clock from the internet and re-arm if it moved.
     if (checked) await _arm(full: true);
@@ -72,8 +75,9 @@ class _AdhanAppState extends State<AdhanApp> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && _permissionsChecked == true) {
-      _arm(full: false);
+    if (state == AppLifecycleState.resumed) {
+      UpdateService.onResume();
+      if (_permissionsChecked == true) _arm(full: false);
     }
   }
 

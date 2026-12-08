@@ -8,7 +8,15 @@ class SystemChannel {
 
   static final StreamController<void> _previewEnded =
       StreamController<void>.broadcast();
+  static final StreamController<String> _installFailed =
+      StreamController<String>.broadcast();
   static bool _wired = false;
+
+  /// The installer refused or cancelled an in-app update (Arabic reason).
+  static Stream<String> get onInstallFailed {
+    _wire();
+    return _installFailed.stream;
+  }
 
   /// Fires when a preview finishes on its own (or fails after starting).
   static Stream<void> get onPreviewEnded {
@@ -21,6 +29,9 @@ class SystemChannel {
     _wired = true;
     _ch.setMethodCallHandler((call) async {
       if (call.method == 'previewEnded') _previewEnded.add(null);
+      if (call.method == 'installFailed') {
+        _installFailed.add((call.arguments as String?) ?? 'فشل التثبيت.');
+      }
     });
   }
 
@@ -110,5 +121,51 @@ class SystemChannel {
     try {
       await _ch.invokeMethod<bool>('previewStop');
     } catch (_) {}
+  }
+
+  // ---- In-app update ----
+
+  static Future<String> appVersion() async {
+    try {
+      return await _ch.invokeMethod<String>('appVersion') ?? '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  /// The phone's main CPU type, e.g. 'arm64-v8a'.
+  static Future<String> deviceAbi() async {
+    try {
+      return await _ch.invokeMethod<String>('deviceAbi') ?? '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  /// Whether Android lets this app install updates ("install unknown apps").
+  static Future<bool> canInstallPackages() async {
+    try {
+      return await _ch.invokeMethod<bool>('canInstallPackages') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<bool> openInstallSettings() async {
+    try {
+      return await _ch.invokeMethod<bool>('openInstallSettings') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Hands the APK at [path] to Android's installer. True once it is queued.
+  static Future<bool> installApk(String path) async {
+    _wire();
+    try {
+      return await _ch.invokeMethod<bool>('installApk', {'path': path}) ?? false;
+    } catch (_) {
+      return false;
+    }
   }
 }

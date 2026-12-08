@@ -2,7 +2,9 @@ package com.salahpath.app.adhan_app
 
 import android.app.NotificationManager
 import android.content.Context
+import android.app.PendingIntent
 import android.content.Intent
+import android.content.pm.PackageInstaller
 import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.MediaPlayer
@@ -13,8 +15,21 @@ import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.io.File
+import java.io.FileInputStream
 
 class MainActivity : FlutterActivity() {
+
+    companion object {
+        /** Set while the Flutter side is alive; used by [InstallResultReceiver]. */
+        @JvmStatic
+        var installFailureListener: ((String) -> Unit)? = null
+
+        @JvmStatic
+        fun reportInstallFailure(message: String) {
+            installFailureListener?.invoke(message)
+        }
+    }
 
     private lateinit var channel: MethodChannel
     private var preview: MediaPlayer? = null
@@ -22,6 +37,7 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "adhan/system")
+        installFailureListener = { msg -> channel.invokeMethod("installFailed", msg) }
         channel.setMethodCallHandler { call, result ->
             when (call.method) {
                 // Time since boot, including deep sleep. The user cannot change it.
@@ -59,12 +75,88 @@ class MainActivity : FlutterActivity() {
                     stopPreview()
                     result.success(true)
                 }
+
+                // In-app update.
+                "appVersion" -> result.success(
+                    try {
+                        packageManager.getPackageInfo(packageName, 0).versionName ?: ""
+                    } catch (e: Exception) {
+                        ""
+                    }
+                )
+                "deviceAbi" -> result.success(Build.SUPPORTED_ABIS.firstOrNull() ?: "")
+                "canInstallPackages" -> result.success(
+                    Build.VERSION.SDK_INT < Build.VERSION_CODES.O || packageManager.canRequestPackageInstalls()
+                )
+                "openInstallSettings" -> result.success(
+                    try {
+                        startActivity(
+                            Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES)
+                                .setData(Uri.parse("package:$packageName"))
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        )
+                        true
+                    } catch (e: Exception) {
+                        false
+                    }
+                )
+                "installApk" -> installApk(call.argument<String>("path"), result)
                 else -> result.notImplemented()
             }
         }
     }
 
+    /**
+     * Hands the downloaded APK to Android's package installer. Android itself
+     * checks that it is signed with the same key as the installed app, so a
+     * tampered file cannot replace it.
+     */
+    private fun installApk(path: String?, result: MethodChannel.Result) {
+        if (path.isNullOrEmpty()) {
+            result.success(false)
+            return
+        }
+        Thread {
+            var ok = false
+            try {
+                val file = File(path)
+                val installer = packageManager.packageInstaller
+                val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+                params.setAppPackageName(packageName)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    // Android 12+: no extra tap when it is allowed to update silently.
+                    params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+                }
+                val id = installer.createSession(params)
+                val session = installer.openSession(id)
+                try {
+                    FileInputStream(file).use { input ->
+                        session.openWrite("adhan.apk", 0, file.length()).use { out ->
+                            input.copyTo(out)
+                            session.fsync(out)
+                        }
+                    }
+                    var flags = PendingIntent.FLAG_UPDATE_CURRENT
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) flags = flags or PendingIntent.FLAG_MUTABLE
+                    val pending = PendingIntent.getBroadcast(
+                        this, id, Intent(this, InstallResultReceiver::class.java), flags
+                    )
+                    session.commit(pending.intentSender)
+                    ok = true
+                } catch (e: Exception) {
+                    session.abandon()
+                } finally {
+                    session.close()
+                }
+            } catch (e: Exception) {
+                ok = false
+            }
+            runOnUiThread { result.success(ok) }
+        }.start()
+    }
+
     override fun onDestroy() {
+        installFailureListener = null
         stopPreview()
         super.onDestroy()
     }

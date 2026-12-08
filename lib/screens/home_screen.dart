@@ -8,6 +8,7 @@ import '../services/prayer_calculator.dart';
 import '../services/settings_service.dart';
 import '../services/system_channel.dart';
 import '../services/time_service.dart';
+import '../widgets/update_widgets.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.onOpenSettings});
@@ -122,6 +123,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         const SizedBox(height: 18),
         _hero(scheme, text),
         const SizedBox(height: 22),
+        const UpdateBanner(),
         if (_alarmSilent) ...[
           Container(
             padding: const EdgeInsets.fromLTRB(18, 16, 12, 16),
