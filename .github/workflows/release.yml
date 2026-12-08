@@ -5,6 +5,7 @@ name: Release APK
 on:
   push:
     tags: ['v*']
+    branches: [release]   # pushing the branch "release" builds and publishes
   workflow_dispatch:
 
 permissions:
