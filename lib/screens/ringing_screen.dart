@@ -21,8 +21,7 @@ class _RingingScreenState extends State<RingingScreen> {
     super.initState();
     // If it is stopped from the notification, close this screen too.
     _poll = Timer.periodic(const Duration(seconds: 1), (_) async {
-      final alarms = await Alarm.getAlarms();
-      if (!alarms.any((a) => a.id == widget.alarmId)) _done();
+      if (!await Alarm.isRinging(widget.alarmId)) _done();
     });
   }
 

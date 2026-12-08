@@ -226,7 +226,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ),
         const SizedBox(height: 26),
-        Text('أذان · الإصدار 1.1.0',
+        Text('أذان · الإصدار 1.1.1',
             textAlign: TextAlign.center,
             style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
       ],

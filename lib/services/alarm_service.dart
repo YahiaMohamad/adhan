@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 import '../models/muadhin.dart';
 import 'download_service.dart';
 import 'prayer_calculator.dart';
-import 'receipt_service.dart';
 import 'settings_service.dart';
 import 'time_service.dart';
 
@@ -56,8 +55,6 @@ class AlarmService {
     for (final a in existing) {
       if (a.id != testId) await Alarm.stop(a.id);
     }
-    // Receipts that already appeared stay; only the future ones are rebuilt.
-    await ReceiptService.clearPending();
 
     final Muadhin m = await SettingsService.getMuadhin();
     final normal = await DownloadService.downloadedPath(m.fileName);
@@ -94,15 +91,8 @@ class AlarmService {
             dateTime: ringAt,
             audioPath: audio,
             title: 'حان الآن موعد أذان $name',
+            body: 'أذّن الساعة ${PrayerCalculator.format(ringAt)}',
           ),
-        );
-
-        // A note that stays after the adhan: "أذّن الفجر الساعة 05:12".
-        await ReceiptService.schedule(
-          id: 1000 + id,
-          at: ringAt.add(ReceiptService.delay),
-          prayerName: name,
-          time: PrayerCalculator.format(ringAt),
         );
       }
     }
@@ -120,6 +110,7 @@ class AlarmService {
         dateTime: DateTime.now().add(Duration(seconds: seconds)),
         audioPath: audio,
         title: 'اختبار الأذان',
+        body: 'أذّن الساعة ${PrayerCalculator.format(DateTime.now().add(Duration(seconds: seconds)))}',
       ),
     );
     return true;
@@ -130,6 +121,7 @@ class AlarmService {
     required DateTime dateTime,
     required String audioPath,
     required String title,
+    required String body,
   }) {
     return AlarmSettings(
       id: id,
@@ -137,15 +129,25 @@ class AlarmService {
       assetAudioPath: audioPath, // absolute path to the downloaded mp3
       loopAudio: false,
       vibrate: true,
-      // volume stays null: the adhan follows the phone's own alarm volume
-      // instead of forcing it to maximum.
-      fadeDuration: 0.0,
+      // No volume: the adhan plays on the ALARM stream (preferConnectedAudioDevice
+      // is false, so Android's USAGE_ALARM) at whatever level the phone's alarm
+      // volume has, and the app never changes that level.
+      volumeSettings: const VolumeSettings.fixed(),
+      preferConnectedAudioDevice: false,
       notificationSettings: NotificationSettings(
         title: title,
-        body: 'اضغط لإيقاف الأذان',
+        body: body,
         stopButton: 'إيقاف الأذان',
+        icon: 'ic_stat_adhan',
+        // After the adhan finishes on its own, a silent notification stays on
+        // the phone ("أذّن الساعة 05:12"), so someone who wakes late knows it
+        // really rang.
+        keepNotificationAfterAlarmEnds: true,
       ),
-      warningNotificationOnKill: true,
+      // Alarms live in Android's AlarmManager, so they survive the app being
+      // closed; a "may not ring" warning would be wrong.
+      warningNotificationOnKill: false,
+      androidStopAlarmOnTermination: false,
       androidFullScreenIntent: true,
     );
   }
