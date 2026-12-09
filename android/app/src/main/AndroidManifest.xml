@@ -23,7 +23,7 @@
   </queries>
   <application
       android:label="أذان"
-      android:name="${applicationName}"
+      android:name=".AdhanApp"
       android:icon="@mipmap/ic_launcher">
     <activity
         android:name=".MainActivity"
