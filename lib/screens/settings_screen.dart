@@ -11,6 +11,7 @@ import '../services/system_channel.dart';
 import '../services/time_service.dart';
 import '../widgets/alarm_volume_bar.dart';
 import '../widgets/muadhin_sheet.dart';
+import '../widgets/schedule_info.dart';
 import '../widgets/update_widgets.dart';
 import 'permissions_screen.dart';
 
@@ -196,6 +197,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
         const SizedBox(height: 10),
         AlarmVolumeBar(active: _previewing != null),
+        const SizedBox(height: 10),
+        const Card(child: ScheduleInfo()),
         const SizedBox(height: 18),
         const _SectionLabel('الساعة'),
         Card(

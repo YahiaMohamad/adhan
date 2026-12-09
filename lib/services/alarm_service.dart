@@ -56,6 +56,7 @@ class AlarmService {
       if (a.id != testId) await Alarm.stop(a.id);
     }
 
+    await DownloadService.purgeInvalid();
     final Muadhin m = await SettingsService.getMuadhin();
     final normal = await DownloadService.downloadedPath(m.fileName);
     final fajrFile = await DownloadService.downloadedPath(m.fajrFileName);

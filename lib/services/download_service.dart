@@ -34,6 +34,31 @@ class DownloadService {
         m.fajrDownloadUrl, m.fajrFileName, (p) => onProgress?.call(0.5 + p * 0.5));
   }
 
+  static Future<bool> _looksLikeMp3(File f) async {
+    final len = await f.length();
+    if (len < 30 * 1024) return false;
+    final raf = await f.open();
+    try {
+      final h = await raf.read(3);
+      if (h.length < 3) return false;
+      final id3 = h[0] == 0x49 && h[1] == 0x44 && h[2] == 0x33; // "ID3"
+      final sync = h[0] == 0xFF && (h[1] & 0xE0) == 0xE0; // MPEG frame
+      return id3 || sync;
+    } finally {
+      await raf.close();
+    }
+  }
+
+  /// Removes any saved recording that is not a valid MP3 (from older builds).
+  static Future<void> purgeInvalid() async {
+    final dir = await _audioDir();
+    await for (final e in dir.list()) {
+      if (e is File && e.path.endsWith('.mp3') && !await _looksLikeMp3(e)) {
+        await e.delete();
+      }
+    }
+  }
+
   static Future<String> _download(
       String url, String name, void Function(double) onProgress) async {
     final existing = await downloadedPath(name);
@@ -63,6 +88,11 @@ class DownloadService {
         }
       } finally {
         await sink.close();
+      }
+      // A real adhan is an MP3 of at least tens of KB. An error page saved
+      // under an .mp3 name would ring as silence, so refuse it.
+      if (!await _looksLikeMp3(tmp)) {
+        throw Exception('الملف مش صوت صالح');
       }
       // Half-finished files must never look like a downloaded voice.
       await tmp.rename(file.path);

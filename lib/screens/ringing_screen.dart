@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:alarm/alarm.dart';
 import 'package:flutter/material.dart';
 
+import '../services/system_channel.dart';
+
 /// Full screen while the adhan is ringing, over the lock screen.
 class RingingScreen extends StatefulWidget {
   const RingingScreen({super.key, required this.alarmId, required this.onStopped});
@@ -15,10 +17,17 @@ class RingingScreen extends StatefulWidget {
 
 class _RingingScreenState extends State<RingingScreen> {
   Timer? _poll;
+  StreamSubscription<void>? _keys;
 
   @override
   void initState() {
     super.initState();
+    // Any volume key silences the adhan, like a normal alarm clock.
+    SystemChannel.setRinging(true);
+    _keys = SystemChannel.onVolumeKey.listen((_) async {
+      await Alarm.stop(widget.alarmId);
+      _done();
+    });
     // If it is stopped from the notification, close this screen too.
     _poll = Timer.periodic(const Duration(seconds: 1), (_) async {
       if (!await Alarm.isRinging(widget.alarmId)) _done();
@@ -34,6 +43,8 @@ class _RingingScreenState extends State<RingingScreen> {
   @override
   void dispose() {
     _poll?.cancel();
+    _keys?.cancel();
+    SystemChannel.setRinging(false);
     super.dispose();
   }
 

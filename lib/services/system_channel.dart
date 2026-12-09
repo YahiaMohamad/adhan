@@ -10,7 +10,22 @@ class SystemChannel {
       StreamController<void>.broadcast();
   static final StreamController<String> _installFailed =
       StreamController<String>.broadcast();
+  static final StreamController<void> _volumeKey =
+      StreamController<void>.broadcast();
   static bool _wired = false;
+
+  /// A volume key was pressed while the adhan was ringing on screen.
+  static Stream<void> get onVolumeKey {
+    _wire();
+    return _volumeKey.stream;
+  }
+
+  /// While true, the native side turns volume keys into [onVolumeKey].
+  static Future<void> setRinging(bool value) async {
+    try {
+      await _ch.invokeMethod('setRinging', value);
+    } catch (_) {}
+  }
 
   /// The installer refused or cancelled an in-app update (Arabic reason).
   static Stream<String> get onInstallFailed {
@@ -29,6 +44,7 @@ class SystemChannel {
     _wired = true;
     _ch.setMethodCallHandler((call) async {
       if (call.method == 'previewEnded') _previewEnded.add(null);
+      if (call.method == 'volumeKey') _volumeKey.add(null);
       if (call.method == 'installFailed') {
         _installFailed.add((call.arguments as String?) ?? 'فشل التثبيت.');
       }

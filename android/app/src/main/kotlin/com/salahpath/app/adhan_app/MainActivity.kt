@@ -12,6 +12,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
 import android.provider.Settings
+import android.view.KeyEvent
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -34,6 +35,22 @@ class MainActivity : FlutterActivity() {
     private lateinit var channel: MethodChannel
     private var preview: MediaPlayer? = null
 
+    /** True while the adhan rings on screen: a volume key then stops it. */
+    private var ringing = false
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val k = event.keyCode
+        if (ringing && (k == KeyEvent.KEYCODE_VOLUME_UP || k == KeyEvent.KEYCODE_VOLUME_DOWN ||
+                    k == KeyEvent.KEYCODE_VOLUME_MUTE)
+        ) {
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                channel.invokeMethod("volumeKey", null)
+            }
+            return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "adhan/system")
@@ -50,6 +67,10 @@ class MainActivity : FlutterActivity() {
                     }
                 )
                 "allowAlarmsInDnd" -> result.success(allowAlarmsInDnd())
+                "setRinging" -> {
+                    ringing = (call.arguments as? Boolean) == true
+                    result.success(true)
+                }
 
                 // The alarm stream volume: what the adhan will actually use.
                 "alarmVolume" -> {
