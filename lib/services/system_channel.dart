@@ -188,6 +188,7 @@ class SystemChannel {
   /// The phone maker's auto-start screen (Infinix/Tecno/Xiaomi/Oppo/...),
   /// or the app's details page when this phone has none.
   static Future<bool> openAutoStart() => _bool('openAutoStart');
+  static Future<bool> openCleanWhitelist() => _bool('openCleanWhitelist');
   static Future<bool> openAppDetails() => _bool('openAppDetails');
   static Future<bool> openBatteryList() => _bool('openBatteryList');
 

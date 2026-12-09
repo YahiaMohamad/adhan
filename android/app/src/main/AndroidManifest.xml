@@ -15,6 +15,12 @@
   <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
   <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
   <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+  <queries>
+    <package android:name="com.transsion.phonemaster"/>
+    <package android:name="com.transsion.phonemanager"/>
+    <package android:name="com.miui.securitycenter"/>
+    <package android:name="com.huawei.systemmanager"/>
+  </queries>
   <application
       android:label="أذان"
       android:name="${applicationName}"

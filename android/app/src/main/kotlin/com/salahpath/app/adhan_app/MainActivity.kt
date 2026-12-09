@@ -73,6 +73,7 @@ class MainActivity : FlutterActivity() {
                 "openAppDetails" -> result.success(
                     openSettings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, true)
                 )
+                "openCleanWhitelist" -> result.success(openCleanWhitelist())
                 "openBatteryList" -> result.success(
                     openSettings(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
                 )
@@ -264,6 +265,33 @@ class MainActivity : FlutterActivity() {
         true
     } catch (e: Exception) {
         false
+    }
+
+    private fun openCleanWhitelist(): Boolean {
+        val pages = listOf(
+            "com.transsion.phonemaster" to "com.cyin.himgr.whitelist.view.WhiteListActivity",
+            "com.transsion.phonemaster" to "com.cyin.himgr.widget.activity.WhiteListActivity",
+            "com.transsion.phonemanager" to "com.cyin.himgr.whitelist.view.WhiteListActivity",
+            "com.miui.securitycenter" to "com.miui.powercenter.PowerSettings",
+            "com.huawei.systemmanager" to "com.huawei.systemmanager.optimize.process.ProtectActivity",
+        )
+        for ((pkg, cls) in pages) {
+            try {
+                startActivity(Intent().setClassName(pkg, cls).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                return true
+            } catch (e: Exception) {
+            }
+        }
+        for (pkg in listOf("com.transsion.phonemaster", "com.transsion.phonemanager",
+            "com.miui.securitycenter", "com.huawei.systemmanager")) {
+            try {
+                val i = packageManager.getLaunchIntentForPackage(pkg) ?: continue
+                startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                return true
+            } catch (e: Exception) {
+            }
+        }
+        return openSettings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, true)
     }
 
     /**

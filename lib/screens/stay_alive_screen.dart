@@ -91,7 +91,7 @@ class _StayAliveScreenState extends State<StayAliveScreen> with WidgetsBindingOb
       appBar: AppBar(title: const Text('خلّي الأذان ميتقفلش')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         const Text(
-          'بعض الموبايلات (زي إنفنكس) بتقفل التطبيقات في الخلفية بالليل. دوس على كل زرار، وفي الشاشة اللي هتفتح فعّل أذان وارجع.',
+          'موبايلات زي إنفنكس بتقفل أي تطبيق لما تعمل مسح الكل، وبتلغي معاه منبهاته. مش لازم تسيبه مفتوح، بس لازم تستثنيه. دوس على كل زرار وفعّل أذان في الشاشة اللي تفتح.',
           style: TextStyle(height: 1.7),
         ),
         const SizedBox(height: 12),
@@ -104,26 +104,26 @@ class _StayAliveScreenState extends State<StayAliveScreen> with WidgetsBindingOb
             _refresh();
           },
         ),
-        _step(1, 'البطارية بدون قيود',
-            'اختار "أذان" واسمح له يشتغل في الخلفية بدون قيود.', 'افتح وسمح',
-            () async {
-          await PermissionsService.gateway.requestBatteryUnrestricted();
-          _refresh();
-        }, done: _battery),
+        _step(1, 'استثناء من مسح الكل',
+            'ده أهم واحد. لما تدوس مسح الكل الموبايل بيقفل التطبيقات ويلغي منبهاتها، وده اللي بيخلي الأذان يفوتك. هيفتح لك Phone Master: ضيف أذان لقايمة الاستثناء (القايمة البيضاء) أو عطّل تنظيفه. وبعدها امسح الكل زي عادتك ومش لازم تسيبه مفتوح.',
+            'افتح قايمة الاستثناء', () async {
+          setState(() => _opened.add(1));
+          await SystemChannel.openCleanWhitelist();
+        }),
         _step(2, 'التشغيل التلقائي',
-            'هيفتح لك شاشة مدير الموبايل (Phone Master في إنفنكس). فعّل "أذان".',
+            'هيفتح لك شاشة التشغيل التلقائي. فعّل أذان.',
             'افتح التشغيل التلقائي', () async {
           setState(() => _opened.add(2));
           await SystemChannel.openAutoStart();
         }),
-        _step(3, 'نشاط الخلفية',
-            'في صفحة التطبيق: البطارية ← بدون قيود، وسيب أي "توفير للبطارية" مقفول.',
-            'افتح صفحة التطبيق', () async {
-          setState(() => _opened.add(3));
-          await SystemChannel.openAppDetails();
-        }),
-        _step(4, 'قفل التطبيق في الأحدث',
-            'افتح قايمة التطبيقات الأخيرة، دوس على أيقونة "أذان" (أو اسحب لتحت عليه) واختار القفل 🔒. وبلاش تقفله بالسحب بعد كده.',
+        _step(3, 'البطارية بدون قيود',
+            'اختار أذان واسمح له يشتغل في الخلفية بدون قيود.', 'افتح وسمح',
+            () async {
+          await PermissionsService.gateway.requestBatteryUnrestricted();
+          _refresh();
+        }, done: _battery),
+        _step(4, 'لو مفيش استثناء عندك: قفل التطبيق',
+            'لو Phone Master مفيهوش قايمة استثناء، افتح الأحدث وقفّل أذان بأيقونة القفل. القفل بيحميه من مسح الكل.',
             'تمام، عملتها', () async {
           setState(() => _opened.add(4));
         }),
