@@ -59,10 +59,25 @@ class _AdhanAppState extends State<AdhanApp> with WidgetsBindingObserver {
     setState(() => _permissionsChecked = checked);
     // Every launch: quietly look for a newer release on GitHub.
     UpdateService.check();
+    _catchRinging();
     SystemChannel.keepAliveSync(); // keeps the process alive overnight
     // Every launch: arm from the phone's clock right away, then correct the
     // clock from the internet and re-arm if it moved.
     if (checked) await _arm(full: true);
+  }
+
+  /// The app can start because an adhan is already ringing (full-screen
+  /// intent): the ring event fired before this screen existed, so ask.
+  Future<void> _catchRinging() async {
+    try {
+      for (final a in await Alarm.getAlarms()) {
+        if (await Alarm.isRinging(a.id)) {
+          AlarmService.ringing = true;
+          if (mounted) setState(() => _ringingAlarmId = a.id);
+          return;
+        }
+      }
+    } catch (_) {}
   }
 
   Future<void> _arm({required bool full}) async {
@@ -77,6 +92,7 @@ class _AdhanAppState extends State<AdhanApp> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      _catchRinging();
       UpdateService.onResume();
       if (_permissionsChecked == true) _arm(full: false);
     }
