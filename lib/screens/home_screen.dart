@@ -9,6 +9,7 @@ import '../services/settings_service.dart';
 import '../services/system_channel.dart';
 import '../services/time_service.dart';
 import '../widgets/update_widgets.dart';
+import 'stay_alive_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.onOpenSettings});
@@ -23,6 +24,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Map<String, bool> _enabled = const {};
   bool _hasAudio = true;
   bool _alarmSilent = false;
+  bool _stayDone = true;
   Timer? _timer;
 
   static const _tabular = [FontFeature.tabularFigures()];
@@ -35,6 +37,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       setState(() => _data = PrayerCalculator.today());
     });
     AlarmService.changes.addListener(_reload);
+    stayAliveDone().then((d) {
+      if (mounted) setState(() => _stayDone = d);
+    });
     _reload();
   }
 
@@ -124,6 +129,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _hero(scheme, text),
         const SizedBox(height: 22),
         const UpdateBanner(),
+        if (!_stayDone) ...[
+          Card(
+            color: scheme.tertiaryContainer,
+            child: ListTile(
+              leading: const Icon(Icons.shield_moon_rounded),
+              title: const Text('جهّز الأذان عشان ميتقفلش'),
+              subtitle: const Text('أربع خطوات بضغطة لكل واحدة. مهمة لو الأذان فاتك.'),
+              trailing: const Icon(Icons.chevron_left_rounded),
+              onTap: () async {
+                await Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const StayAliveScreen()));
+                final d = await stayAliveDone();
+                if (mounted) setState(() => _stayDone = d);
+              },
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
         if (_alarmSilent) ...[
           Container(
             padding: const EdgeInsets.fromLTRB(18, 16, 12, 16),

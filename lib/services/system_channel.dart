@@ -184,4 +184,27 @@ class SystemChannel {
       return false;
     }
   }
+
+  /// The phone maker's auto-start screen (Infinix/Tecno/Xiaomi/Oppo/...),
+  /// or the app's details page when this phone has none.
+  static Future<bool> openAutoStart() => _bool('openAutoStart');
+  static Future<bool> openAppDetails() => _bool('openAppDetails');
+  static Future<bool> openBatteryList() => _bool('openBatteryList');
+
+  /// The quiet "app is running" service that keeps the process alive.
+  static Future<bool> keepAliveOn() => _bool('keepAliveOn', true);
+  static Future<bool> keepAliveSync() => _bool('keepAliveSync', true);
+  static Future<void> setKeepAlive(bool on) async {
+    try {
+      await _ch.invokeMethod('setKeepAlive', on);
+    } catch (_) {}
+  }
+
+  static Future<bool> _bool(String method, [bool fallback = false]) async {
+    try {
+      return (await _ch.invokeMethod<bool>(method)) ?? fallback;
+    } catch (_) {
+      return fallback;
+    }
+  }
 }

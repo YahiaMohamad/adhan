@@ -59,6 +59,7 @@ class _AdhanAppState extends State<AdhanApp> with WidgetsBindingObserver {
     setState(() => _permissionsChecked = checked);
     // Every launch: quietly look for a newer release on GitHub.
     UpdateService.check();
+    SystemChannel.keepAliveSync(); // keeps the process alive overnight
     // Every launch: arm from the phone's clock right away, then correct the
     // clock from the internet and re-arm if it moved.
     if (checked) await _arm(full: true);

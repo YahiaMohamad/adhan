@@ -14,6 +14,7 @@ import '../widgets/muadhin_sheet.dart';
 import '../widgets/schedule_info.dart';
 import '../widgets/update_widgets.dart';
 import 'permissions_screen.dart';
+import 'stay_alive_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
@@ -199,6 +200,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
         AlarmVolumeBar(active: _previewing != null),
         const SizedBox(height: 10),
         const Card(child: ScheduleInfo()),
+        const SizedBox(height: 10),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.shield_moon_rounded),
+            title: const Text('خلّي الأذان ميتقفلش'),
+            subtitle: const Text('بطارية وتشغيل تلقائي وقفل التطبيق، بضغطة لكل واحد'),
+            trailing: const Icon(Icons.chevron_left_rounded),
+            onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const StayAliveScreen())),
+          ),
+        ),
         const SizedBox(height: 18),
         const _SectionLabel('الساعة'),
         Card(

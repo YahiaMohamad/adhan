@@ -53,6 +53,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        KeepAliveService.start(this)
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "adhan/system")
         installFailureListener = { msg -> channel.invokeMethod("installFailed", msg) }
         channel.setMethodCallHandler { call, result ->
@@ -67,6 +68,23 @@ class MainActivity : FlutterActivity() {
                     }
                 )
                 "allowAlarmsInDnd" -> result.success(allowAlarmsInDnd())
+                // Staying alive on phones with aggressive battery managers.
+                "openAutoStart" -> result.success(openAutoStart())
+                "openAppDetails" -> result.success(
+                    openSettings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, true)
+                )
+                "openBatteryList" -> result.success(
+                    openSettings(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                )
+                "keepAliveOn" -> result.success(KeepAliveService.isEnabled(this))
+                "setKeepAlive" -> {
+                    KeepAliveService.setEnabled(this, (call.arguments as? Boolean) == true)
+                    result.success(true)
+                }
+                "keepAliveSync" -> {
+                    KeepAliveService.start(this)
+                    result.success(KeepAliveService.isEnabled(this))
+                }
                 "setRinging" -> {
                     ringing = (call.arguments as? Boolean) == true
                     result.success(true)
@@ -239,11 +257,56 @@ class MainActivity : FlutterActivity() {
         volumeControlStream = AudioManager.USE_DEFAULT_STREAM_TYPE
     }
 
-    private fun openSettings(action: String): Boolean = try {
-        startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    private fun openSettings(action: String, withPackage: Boolean = false): Boolean = try {
+        val i = Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (withPackage) i.data = Uri.parse("package:$packageName")
+        startActivity(i)
         true
     } catch (e: Exception) {
         false
+    }
+
+    /**
+     * The "auto-start" / "background activity" screen of the phone maker's own
+     * battery manager (Infinix/Tecno/itel, Xiaomi, Oppo/Realme, Vivo, Huawei,
+     * Samsung). The first one this phone has opens; otherwise the app's
+     * details page does.
+     */
+    private fun openAutoStart(): Boolean {
+        val targets = listOf(
+            // Transsion: Infinix, Tecno, itel
+            "com.transsion.phonemaster" to "com.cyin.himgr.autostart.AutoStartActivity",
+            "com.transsion.phonemanager" to "com.cyin.himgr.autostart.AutoStartActivity",
+            "com.transsion.phonemaster" to "com.cyin.himgr.whitelist.view.WhiteListActivity",
+            "com.transsion.phonemaster" to "com.cyin.himgr.MainActivity",
+            "com.itel.autostart" to "com.itel.autostart.AutostartActivity",
+            // Xiaomi / Redmi / Poco
+            "com.miui.securitycenter" to "com.miui.permcenter.autostart.AutoStartManagementActivity",
+            // Oppo / Realme / OnePlus
+            "com.coloros.safecenter" to "com.coloros.safecenter.startupapp.StartupAppListActivity",
+            "com.coloros.safecenter" to "com.coloros.safecenter.permission.startup.StartupAppListActivity",
+            "com.oppo.safe" to "com.oppo.safe.permission.startup.StartupAppListActivity",
+            // Vivo / iQOO
+            "com.vivo.permissionmanager" to "com.vivo.permissionmanager.activity.BgStartUpManagerActivity",
+            "com.iqoo.secure" to "com.iqoo.secure.ui.phoneoptimize.AddWhiteListActivity",
+            // Huawei / Honor
+            "com.huawei.systemmanager" to "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity",
+            "com.huawei.systemmanager" to "com.huawei.systemmanager.optimize.process.ProtectActivity",
+            // Samsung
+            "com.samsung.android.lool" to "com.samsung.android.sm.battery.ui.BatteryActivity",
+            "com.samsung.android.lool" to "com.samsung.android.sm.ui.battery.BatteryActivity",
+        )
+        for ((pkg, cls) in targets) {
+            try {
+                startActivity(
+                    Intent().setClassName(pkg, cls).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+                return true
+            } catch (e: Exception) {
+                // not this phone: try the next one
+            }
+        }
+        return openSettings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, true)
     }
 
     private fun fullScreenIntentGranted(): Boolean {
