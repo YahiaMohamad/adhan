@@ -24,6 +24,7 @@ class AdhanApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        AlarmRestorer.restore(this)
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
                 stopIfRinging()

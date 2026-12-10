@@ -20,10 +20,12 @@ class AppUpdatedReceiver : BroadcastReceiver() {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED ||
             intent.action == "android.intent.action.QUICKBOOT_POWERON"
         ) {
+            AlarmRestorer.restore(context)
             KeepAliveService.start(context)
             return
         }
         if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
+        AlarmRestorer.restore(context)
         KeepAliveService.start(context)
 
         val launch = Intent(context, MainActivity::class.java)
