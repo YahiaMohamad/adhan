@@ -14,6 +14,7 @@ import '../widgets/muadhin_sheet.dart';
 import '../widgets/schedule_info.dart';
 import '../widgets/update_widgets.dart';
 import 'permissions_screen.dart';
+import 'diag_screen.dart';
 import 'stay_alive_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -209,6 +210,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
             trailing: const Icon(Icons.chevron_left_rounded),
             onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const StayAliveScreen())),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.receipt_long_rounded),
+            title: const Text('سجل الأذان'),
+            subtitle: const Text('بيوضح التطبيق اتقفل ليه وامتى الأذان رن'),
+            trailing: const Icon(Icons.chevron_left_rounded),
+            onTap: () => Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => const DiagScreen())),
           ),
         ),
         const SizedBox(height: 18),

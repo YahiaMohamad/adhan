@@ -86,6 +86,11 @@ class MainActivity : FlutterActivity() {
                     KeepAliveService.start(this)
                     result.success(KeepAliveService.isEnabled(this))
                 }
+                "diagReport" -> result.success(Diag.report(this))
+                "diagClear" -> {
+                    Diag.clear(this)
+                    result.success(true)
+                }
                 "setRinging" -> {
                     ringing = (call.arguments as? Boolean) == true
                     result.success(true)

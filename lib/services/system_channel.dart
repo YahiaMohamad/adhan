@@ -208,4 +208,19 @@ class SystemChannel {
       return fallback;
     }
   }
+
+  /// The on-phone diagnostic log (why the app was closed, when adhans rang).
+  static Future<String> diagReport() async {
+    try {
+      return (await _ch.invokeMethod<String>('diagReport')) ?? '';
+    } catch (_) {
+      return 'مفيش سجل.';
+    }
+  }
+
+  static Future<void> diagClear() async {
+    try {
+      await _ch.invokeMethod('diagClear');
+    } catch (_) {}
+  }
 }

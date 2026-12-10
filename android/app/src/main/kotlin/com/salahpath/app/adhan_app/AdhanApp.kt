@@ -21,12 +21,17 @@ import com.gdelataillade.alarm.alarm.AlarmService
  */
 class AdhanApp : Application() {
     private val handler = Handler(Looper.getMainLooper())
+    private var wasRinging = false
+    private var lastStopReason = "خلص لوحده أو من الإشعار"
 
     override fun onCreate() {
         super.onCreate()
+        Diag.logExitReasons(this)
+        Diag.log(this, "التطبيق اشتغل في الخلفية/الواجهة")
         AlarmRestorer.restore(this)
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
+                if (AlarmService.ringingAlarmIds.isNotEmpty()) lastStopReason = "زرار صوت أو كتم"
                 stopIfRinging()
             }
         }
@@ -43,10 +48,18 @@ class AdhanApp : Application() {
         handler.post(object : Runnable {
             override fun run() {
                 try {
+                    val now = AlarmService.ringingAlarmIds.isNotEmpty()
+                    if (now && !wasRinging) {
+                        lastStopReason = "خلص لوحده أو من الإشعار"
+                        Diag.log(this@AdhanApp, "الأذان بدأ يرن (${AlarmService.ringingAlarmIds})")
+                    }
+                    if (!now && wasRinging) Diag.log(this@AdhanApp, "الأذان وقف: $lastStopReason")
+                    wasRinging = now
                     val mode = am.mode
                     if (mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_RINGTONE ||
                         mode == AudioManager.MODE_IN_COMMUNICATION
                     ) {
+                        if (AlarmService.ringingAlarmIds.isNotEmpty()) lastStopReason = "مكالمة"
                         stopIfRinging()
                     }
                 } catch (e: Exception) {
