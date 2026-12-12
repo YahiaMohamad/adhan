@@ -15,10 +15,14 @@ import 'theme/app_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Alarm.init(); // must run before runApp, or alarms never fire
-  await TimeService.init();
+  // Start the engine work now but do not wait for it: the first screen must
+  // appear at once, and the app finishes booting behind it.
+  final boot = () async {
+    await Alarm.init();
+    await TimeService.init();
+  }();
   final themeMode = await SettingsService.getThemeMode();
-  runApp(AdhanApp(initialThemeMode: themeMode, boot: Future<void>.value()));
+  runApp(AdhanApp(initialThemeMode: themeMode, boot: boot));
 }
 
 class AdhanApp extends StatefulWidget {
@@ -51,7 +55,7 @@ class _AdhanAppState extends State<AdhanApp> with WidgetsBindingObserver {
         await AlarmService.scheduleDailyPrayers();
       }
     });
-    widget.boot.then((_) => _load());
+    widget.boot.catchError((_) {}).then((_) => _load());
   }
 
   Future<void> _load() async {

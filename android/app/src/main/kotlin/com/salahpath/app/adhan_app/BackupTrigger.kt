@@ -41,14 +41,7 @@ object BackupTrigger {
             for (alarm in next) {
                 val at = alarm.dateTime.time + GRACE_MS
                 val listener = AlarmManager.OnAlarmListener { fire(app, alarm.id, alarm.dateTime.time) }
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                    am.setExactAndAllowWhileIdle(
-                        AlarmManager.RTC_WAKEUP, at, "adhan-backup",
-                        java.util.concurrent.Executor { handler.post(it) }, listener
-                    )
-                } else {
-                    am.setExact(AlarmManager.RTC_WAKEUP, at, "adhan-backup", listener, handler)
-                }
+                am.setExact(AlarmManager.RTC_WAKEUP, at, "adhan-backup", listener, handler)
                 armed.add(listener)
             }
         } catch (e: Throwable) {

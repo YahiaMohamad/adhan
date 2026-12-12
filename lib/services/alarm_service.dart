@@ -53,10 +53,16 @@ class AlarmService {
   static Future<void> _schedule() async {
     if (ringing) return;
 
+    // Never touch the schedule while an adhan is playing: replacing an alarm
+    // silences it, which cut the adhan off a second after it started.
     final existing = await Alarm.getAlarms();
     for (final a in existing) {
-      if (a.id != testId) await Alarm.stop(a.id);
+      if (await Alarm.isRinging(a.id)) {
+        ringing = true;
+        return;
+      }
     }
+    final wanted = <int>{};
 
     await DownloadService.purgeInvalid();
     final Muadhin m = await SettingsService.getMuadhin();
@@ -85,6 +91,7 @@ class AlarmService {
         if (audio == null) continue;
 
         final id = day * 10 + i + 1;
+        wanted.add(id);
         // Real time → the phone's clock, which may be fast or slow.
         final ringAt = prayerTime.add(offset);
 
@@ -98,6 +105,13 @@ class AlarmService {
           ),
         );
       }
+    }
+
+    // Only now drop what is no longer wanted (old days, disabled prayers).
+    // Everything wanted was replaced in place, so there is never a moment
+    // with no adhan scheduled.
+    for (final a in existing) {
+      if (a.id != testId && !wanted.contains(a.id)) await Alarm.stop(a.id);
     }
   }
 
