@@ -15,14 +15,10 @@ import 'theme/app_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // Start the engine work now but do not wait for it: the first screen must
-  // appear at once, and the app finishes booting behind it.
-  final boot = () async {
-    await Alarm.init();
-    await TimeService.init();
-  }();
+  await Alarm.init(); // must run before runApp, or alarms never fire
+  await TimeService.init();
   final themeMode = await SettingsService.getThemeMode();
-  runApp(AdhanApp(initialThemeMode: themeMode, boot: boot));
+  runApp(AdhanApp(initialThemeMode: themeMode, boot: Future<void>.value()));
 }
 
 class AdhanApp extends StatefulWidget {

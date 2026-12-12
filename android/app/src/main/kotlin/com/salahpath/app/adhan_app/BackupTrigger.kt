@@ -28,6 +28,7 @@ object BackupTrigger {
     @Synchronized
     fun arm(context: Context) {
         val app = context.applicationContext
+        if (Diag.safeMode(app)) return
         val am = app.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         try {
             for (l in armed) am.cancel(l)
@@ -50,7 +51,7 @@ object BackupTrigger {
                 }
                 armed.add(listener)
             }
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             Diag.log(app, "الاحتياطي معرفش يتظبط: ${e.javaClass.simpleName}")
         }
     }
@@ -67,7 +68,7 @@ object BackupTrigger {
                     Diag.log(app, "الاحتياطي: الأذان الأساسي ماجاش، بشغّله دلوقتي ($id)")
                     AlarmApiImpl(app).setAlarm(alarm.copy(dateTime = Date(System.currentTimeMillis() + 2_000)))
                 }
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 Diag.log(app, "الاحتياطي فشل: ${e.javaClass.simpleName}")
             }
             arm(app)

@@ -25,6 +25,29 @@ object Diag {
         p.edit().putString(KEY, lines.joinToString("\n")).apply()
     }
 
+    private const val CRASHES = "crashes"
+
+    /** Records a crash (with its stack) and when it happened. */
+    fun noteCrash(c: Context, thread: String, e: Throwable) {
+        val p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+        val recent = (p.getString(CRASHES, "") ?: "").split(",").mapNotNull { it.toLongOrNull() }
+            .filter { now - it < 10 * 60_000 } + now
+        val top = e.stackTrace.take(6).joinToString(" | ") { "${it.className.substringAfterLast('.')}.${it.methodName}:${it.lineNumber}" }
+        val lines = (p.getString(KEY, "") ?: "").split("\n").filter { it.isNotBlank() }.toMutableList()
+        lines.add("${fmt.format(Date(now))}  كراش ($thread): ${e.javaClass.simpleName}: ${e.message} @ $top")
+        while (lines.size > 80) lines.removeAt(0)
+        p.edit().putString(KEY, lines.joinToString("\n")).putString(CRASHES, recent.joinToString(",")).commit()
+    }
+
+    /** After two crashes in ten minutes the extras stay off so the app can open. */
+    fun safeMode(c: Context): Boolean {
+        val p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+        return (p.getString(CRASHES, "") ?: "").split(",").mapNotNull { it.toLongOrNull() }
+            .count { now - it < 10 * 60_000 } >= 2
+    }
+
     /** Why Android ended this app's earlier processes (API 30+). */
     fun logExitReasons(c: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return

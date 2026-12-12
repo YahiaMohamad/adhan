@@ -15,6 +15,7 @@ object AlarmRestorer {
     @Volatile private var running = false
 
     fun restore(context: Context) {
+        if (Diag.safeMode(context)) return
         if (running) return
         running = true
         val app = context.applicationContext
@@ -31,7 +32,7 @@ object AlarmRestorer {
                         }
                     }
                 }
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
             } finally {
                 BackupTrigger.arm(app)
                 running = false

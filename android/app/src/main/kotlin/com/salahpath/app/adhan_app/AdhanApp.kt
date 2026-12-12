@@ -26,6 +26,14 @@ class AdhanApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { t, e ->
+            try {
+                Diag.noteCrash(this, t.name, e)
+            } catch (_: Throwable) {
+            }
+            previous?.uncaughtException(t, e)
+        }
         Diag.logExitReasons(this)
         Diag.log(this, "التطبيق اشتغل في الخلفية/الواجهة")
         AlarmRestorer.restore(this)
