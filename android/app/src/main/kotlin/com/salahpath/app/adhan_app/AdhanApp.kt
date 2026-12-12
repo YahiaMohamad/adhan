@@ -34,9 +34,13 @@ class AdhanApp : Application() {
             }
             previous?.uncaughtException(t, e)
         }
-        Diag.logExitReasons(this)
         Diag.log(this, "التطبيق اشتغل في الخلفية/الواجهة")
-        AlarmRestorer.restore(this)
+        // Heavy start-up work waits a few seconds so the first screen is not
+        // competing with it for the phone's CPU.
+        handler.postDelayed({
+            Diag.logExitReasons(this)
+            AlarmRestorer.restore(this)
+        }, 4000)
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
                 if (AlarmService.ringingAlarmIds.isNotEmpty()) lastStopReason = "زرار صوت أو كتم"

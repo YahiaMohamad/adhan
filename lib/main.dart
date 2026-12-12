@@ -63,12 +63,18 @@ class _AdhanAppState extends State<AdhanApp> with WidgetsBindingObserver {
     if (!mounted) return;
     setState(() => _permissionsChecked = checked);
     // Every launch: quietly look for a newer release on GitHub.
-    UpdateService.check();
     _catchRinging();
-    SystemChannel.keepAliveSync(); // keeps the process alive overnight
+    // Not needed for the first screen: let it draw, then do these.
+    Future<void>.delayed(const Duration(seconds: 2), () {
+      UpdateService.check();
+      SystemChannel.keepAliveSync(); // keeps the process alive overnight
+    });
     // Every launch: arm from the phone's clock right away, then correct the
     // clock from the internet and re-arm if it moved.
-    if (checked) await _arm(full: true);
+    if (checked) {
+      await Future<void>.delayed(const Duration(milliseconds: 800));
+      await _arm(full: true);
+    }
   }
 
   /// The app can start because an adhan is already ringing (full-screen

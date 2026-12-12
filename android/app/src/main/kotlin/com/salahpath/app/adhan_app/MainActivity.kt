@@ -53,7 +53,6 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        KeepAliveService.start(this)
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "adhan/system")
         installFailureListener = { msg -> channel.invokeMethod("installFailed", msg) }
         channel.setMethodCallHandler { call, result ->

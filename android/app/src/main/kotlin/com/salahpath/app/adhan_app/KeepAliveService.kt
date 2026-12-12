@@ -9,6 +9,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.IBinder
 
 /**
@@ -22,7 +24,7 @@ class KeepAliveService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         Diag.log(this, "خدمة الحماية اشتغلت")
-        Thread { BackupTrigger.arm(this) }.start()
+        Handler(Looper.getMainLooper()).postDelayed({ Thread { BackupTrigger.arm(this) }.start() }, 4000)
         try {
             val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
