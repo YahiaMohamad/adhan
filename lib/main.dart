@@ -15,15 +15,20 @@ import 'theme/app_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Alarm.init(); // must run before runApp, or alarms never fire
-  await TimeService.init();
+  // Start the engine work now but do not wait for it: the first screen must
+  // appear at once, and the app finishes booting behind it.
+  final boot = () async {
+    await Alarm.init();
+    await TimeService.init();
+  }();
   final themeMode = await SettingsService.getThemeMode();
-  runApp(AdhanApp(initialThemeMode: themeMode));
+  runApp(AdhanApp(initialThemeMode: themeMode, boot: boot));
 }
 
 class AdhanApp extends StatefulWidget {
-  const AdhanApp({super.key, required this.initialThemeMode});
+  const AdhanApp({super.key, required this.initialThemeMode, required this.boot});
   final ThemeMode initialThemeMode;
+  final Future<void> boot;
 
   @override
   State<AdhanApp> createState() => _AdhanAppState();
@@ -50,7 +55,7 @@ class _AdhanAppState extends State<AdhanApp> with WidgetsBindingObserver {
         await AlarmService.scheduleDailyPrayers();
       }
     });
-    _load();
+    widget.boot.then((_) => _load());
   }
 
   Future<void> _load() async {
@@ -124,7 +129,11 @@ class _AdhanAppState extends State<AdhanApp> with WidgetsBindingObserver {
     }
     final checked = _permissionsChecked;
     if (checked == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(
+        backgroundColor: Color(0xFF2F6B52),
+        body: Center(
+            child: Icon(Icons.nightlight_round, color: Colors.white, size: 72)),
+      );
     }
     if (!checked) {
       return PermissionsScreen(

@@ -52,6 +52,7 @@ class AdhanApp : Application() {
                     if (now && !wasRinging) {
                         lastStopReason = "خلص لوحده أو من الإشعار"
                         Diag.log(this@AdhanApp, "الأذان بدأ يرن (${AlarmService.ringingAlarmIds})")
+                        dropIfLate()
                     }
                     if (!now && wasRinging) Diag.log(this@AdhanApp, "الأذان وقف: $lastStopReason")
                     wasRinging = now
@@ -67,6 +68,52 @@ class AdhanApp : Application() {
                 handler.postDelayed(this, 1000)
             }
         })
+    }
+
+    /**
+     * An adhan delivered long after its time (the phone held it back until the
+     * app was opened) is worse than none: it would sound in a stairwell at
+     * 7:20. Silence it and leave a note instead.
+     */
+    private fun dropIfLate() {
+        val ids = AlarmService.ringingAlarmIds.toList()
+        Thread {
+            try {
+                val saved = com.gdelataillade.alarm.services.AlarmStorage(this).getSavedAlarms()
+                val now = System.currentTimeMillis()
+                for (id in ids) {
+                    val a = saved.firstOrNull { it.id == id } ?: continue
+                    val lateMin = (now - a.dateTime.time) / 60_000
+                    if (lateMin >= 3) {
+                        lastStopReason = "متأخر $lateMin دقيقة، اتلغى"
+                        handler.post { stopIfRinging() }
+                        notifyMissed(a.notificationSettings.title, a.dateTime.time)
+                    }
+                }
+            } catch (e: Exception) {
+            }
+        }.start()
+    }
+
+    private fun notifyMissed(title: String, at: Long) {
+        try {
+            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                nm.createNotificationChannel(
+                    android.app.NotificationChannel("adhan_missed", "أذان فات", android.app.NotificationManager.IMPORTANCE_DEFAULT)
+                )
+            }
+            val icon = resources.getIdentifier("ic_stat_adhan", "drawable", packageName)
+            val time = java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(java.util.Date(at))
+            val n = android.app.Notification.Builder(this, "adhan_missed")
+                .setSmallIcon(if (icon != 0) icon else applicationInfo.icon)
+                .setContentTitle("فات: " + title.replace("حان الآن موعد ", ""))
+                .setContentText("كان الساعة $time. الموبايل اتأخر في تشغيله فاتلغى.")
+                .setAutoCancel(true)
+                .build()
+            nm.notify(7100 + (at / 60_000 % 1000).toInt(), n)
+        } catch (e: Exception) {
+        }
     }
 
     private fun stopIfRinging() {
