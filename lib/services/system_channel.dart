@@ -223,4 +223,11 @@ class SystemChannel {
       await _ch.invokeMethod('diagClear');
     } catch (_) {}
   }
+
+  /// Re-arms the in-service backup trigger from the stored adhan list.
+  static Future<void> armBackup() async {
+    try {
+      await _ch.invokeMethod('armBackup');
+    } catch (_) {}
+  }
 }

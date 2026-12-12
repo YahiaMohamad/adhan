@@ -68,6 +68,16 @@ object Diag {
         val next = am.nextAlarmClock
         head.append("أقرب منبه في النظام: ")
             .append(if (next == null) "مفيش" else fmt.format(Date(next.triggerTime))).append('\n')
+        try {
+            val pm = c.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+            head.append("البطارية بدون قيود: ")
+                .append(if (pm.isIgnoringBatteryOptimizations(c.packageName)) "أيوه" else "لأ").append('\n')
+            val um = c.getSystemService(Context.USAGE_STATS_SERVICE) as android.app.usage.UsageStatsManager
+            head.append("فئة التطبيق عند النظام: ").append(um.appStandbyBucket).append(" (10 نشط، 20 شغال، 30 عادي، 40 نادر، 45 مقيّد)\n")
+            val act = c.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+            head.append("الخلفية مقيّدة: ").append(if (act.isBackgroundRestricted) "أيوه!" else "لأ").append('\n')
+        } catch (e: Exception) {
+        }
         head.append("---\n")
         val p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         return head.toString() + (p.getString(KEY, "") ?: "")

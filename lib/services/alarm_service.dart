@@ -2,6 +2,7 @@ import 'package:alarm/alarm.dart';
 import 'package:flutter/foundation.dart';
 
 import '../models/muadhin.dart';
+import 'system_channel.dart';
 import 'download_service.dart';
 import 'prayer_calculator.dart';
 import 'settings_service.dart';
@@ -44,6 +45,7 @@ class AlarmService {
       } while (_again);
     } finally {
       _busy = false;
+      SystemChannel.armBackup();
       changes.value++;
     }
   }

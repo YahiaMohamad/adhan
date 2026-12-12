@@ -86,6 +86,10 @@ class MainActivity : FlutterActivity() {
                     KeepAliveService.start(this)
                     result.success(KeepAliveService.isEnabled(this))
                 }
+                "armBackup" -> {
+                    Thread { BackupTrigger.arm(this) }.start()
+                    result.success(true)
+                }
                 "diagReport" -> result.success(Diag.report(this))
                 "diagClear" -> {
                     Diag.clear(this)

@@ -33,6 +33,7 @@ object AlarmRestorer {
                 }
             } catch (e: Exception) {
             } finally {
+                BackupTrigger.arm(app)
                 running = false
             }
         }.start()
