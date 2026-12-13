@@ -85,6 +85,28 @@ class MainActivity : FlutterActivity() {
                     KeepAliveService.start(this)
                     result.success(KeepAliveService.isEnabled(this))
                 }
+                "syncClockAlarms" -> {
+                    val a = call.arguments as Map<*, *>
+                    val list = (a["items"] as? List<*>)?.mapNotNull { m ->
+                        val x = m as? Map<*, *> ?: return@mapNotNull null
+                        ClockAlarms.Item(
+                            x["key"] as String, (x["hour"] as Number).toInt(),
+                            (x["minute"] as Number).toInt(), x["label"] as String,
+                            x["fajr"] as? Boolean ?: false
+                        )
+                    } ?: emptyList()
+                    Thread {
+                        val n = try {
+                            runOnUiThread {
+                                ClockAlarms.sync(this, list, a["normal"] as? String, a["fajr"] as? String)
+                            }
+                            list.size
+                        } catch (e: Throwable) {
+                            0
+                        }
+                        runOnUiThread { result.success(n) }
+                    }.start()
+                }
                 "armBackup" -> {
                     Thread { BackupTrigger.arm(this) }.start()
                     result.success(true)

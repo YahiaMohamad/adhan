@@ -63,6 +63,7 @@ class AlarmService {
       }
     }
     final wanted = <int>{};
+    final clockItems = <Map<String, Object>>[];
 
     await DownloadService.purgeInvalid();
     final Muadhin m = await SettingsService.getMuadhin();
@@ -95,6 +96,16 @@ class AlarmService {
         // Real time → the phone's clock, which may be fast or slow.
         final ringAt = prayerTime.add(offset);
 
+        if (day < 2) {
+          clockItems.add({
+            'key': '${ringAt.millisecondsSinceEpoch ~/ 60000}:$id',
+            'hour': ringAt.hour,
+            'minute': ringAt.minute,
+            'label': 'أذان $name',
+            'fajr': i == 0,
+          });
+        }
+
         await Alarm.set(
           alarmSettings: _buildSettings(
             id: id,
@@ -106,6 +117,8 @@ class AlarmService {
         );
       }
     }
+
+    await SystemChannel.syncClockAlarms(clockItems, normal, fajrFile);
 
     // Only now drop what is no longer wanted (old days, disabled prayers).
     // Everything wanted was replaced in place, so there is never a moment

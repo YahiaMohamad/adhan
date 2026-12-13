@@ -230,4 +230,12 @@ class SystemChannel {
       await _ch.invokeMethod('armBackup');
     } catch (_) {}
   }
+
+  /// Places the next adhans in the phone's own Clock app (never frozen).
+  static Future<void> syncClockAlarms(
+      List<Map<String, Object>> items, String? normal, String? fajr) async {
+    try {
+      await _ch.invokeMethod('syncClockAlarms', {'items': items, 'normal': normal, 'fajr': fajr});
+    } catch (_) {}
+  }
 }
