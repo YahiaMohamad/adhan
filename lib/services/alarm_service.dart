@@ -118,8 +118,6 @@ class AlarmService {
       }
     }
 
-    await SystemChannel.syncClockAlarms(clockItems, normal, fajrFile);
-
     // Only now drop what is no longer wanted (old days, disabled prayers).
     // Everything wanted was replaced in place, so there is never a moment
     // with no adhan scheduled.

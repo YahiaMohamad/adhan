@@ -52,6 +52,12 @@ object BackupTrigger {
     private fun fire(app: Context, id: Int, plannedAt: Long) {
         Thread {
             try {
+                val lateMs = System.currentTimeMillis() - plannedAt
+                if (lateMs > 2 * 60_000) {
+                    Diag.log(app, "الاحتياطي: الأذان فات بـ${lateMs / 60_000} دقيقة، مش هشغّله ($id)")
+                    arm(app)
+                    return@Thread
+                }
                 val ringing = AlarmService.ringingAlarmIds.isNotEmpty()
                 val alarm = AlarmStorage(app).getSavedAlarms()
                     .firstOrNull { it.id == id && it.dateTime.time == plannedAt }

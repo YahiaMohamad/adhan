@@ -96,7 +96,7 @@ class AdhanApp : Application() {
                 for (id in ids) {
                     val a = saved.firstOrNull { it.id == id } ?: continue
                     val lateMin = (now - a.dateTime.time) / 60_000
-                    if (lateMin >= 3) {
+                    if (now - a.dateTime.time > 120_000) {
                         lastStopReason = "متأخر $lateMin دقيقة، اتلغى"
                         handler.post { stopIfRinging() }
                         notifyMissed(a.notificationSettings.title, a.dateTime.time)

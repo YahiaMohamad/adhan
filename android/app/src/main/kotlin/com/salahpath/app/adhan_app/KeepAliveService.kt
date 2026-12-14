@@ -20,7 +20,43 @@ import android.os.IBinder
  * and the clock keep working all night.
  */
 class KeepAliveService : Service() {
+    private var silence: android.media.MediaPlayer? = null
+
     override fun onBind(intent: Intent?): IBinder? = null
+
+    /**
+     * Phones such as Infinix freeze any background app, alarms and all, but
+     * leave an app that is playing audio alone. A looping track of pure
+     * silence (no focus request, so music from other apps is not interrupted)
+     * keeps this process awake so the adhan fires on time.
+     */
+    private fun startSilence() {
+        if (silence != null) return
+        try {
+            val mp = android.media.MediaPlayer.create(
+                this, R.raw.silence,
+                android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .build(),
+                (getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager).generateAudioSessionId()
+            )
+            mp.isLooping = true
+            mp.start()
+            silence = mp
+        } catch (e: Throwable) {
+            Diag.log(this, "الصوت الصامت فشل: ${e.javaClass.simpleName}")
+        }
+    }
+
+    override fun onDestroy() {
+        try {
+            silence?.release()
+        } catch (e: Throwable) {
+        }
+        silence = null
+        super.onDestroy()
+    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         Diag.log(this, "خدمة الحماية اشتغلت")
@@ -58,6 +94,7 @@ class KeepAliveService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+        startSilence()
         return START_STICKY
     }
 
