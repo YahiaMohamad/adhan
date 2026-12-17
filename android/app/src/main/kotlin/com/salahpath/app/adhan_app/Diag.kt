@@ -101,6 +101,7 @@ object Diag {
             head.append("الخلفية مقيّدة: ").append(if (act.isBackgroundRestricted) "أيوه!" else "لأ").append('\n')
         } catch (e: Exception) {
         }
+        head.append("قارئ الإشعارات: ").append(if (AdhanListenerService.isEnabled(c)) "مفعّل" else "مش مفعّل").append('\n')
         head.append("---\n")
         val p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         return head.toString() + (p.getString(KEY, "") ?: "")

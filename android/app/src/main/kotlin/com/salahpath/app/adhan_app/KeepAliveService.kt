@@ -49,12 +49,16 @@ class KeepAliveService : Service() {
         }
     }
 
-    override fun onDestroy() {
+    private fun stopSilence() {
         try {
             silence?.release()
         } catch (e: Throwable) {
         }
         silence = null
+    }
+
+    override fun onDestroy() {
+        stopSilence()
         super.onDestroy()
     }
 
@@ -94,7 +98,9 @@ class KeepAliveService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        startSilence()
+        // With the notification listener on, Android keeps the app alive by
+        // itself and the silent audio (which costs battery) is not needed.
+        if (AdhanListenerService.isEnabled(this)) stopSilence() else startSilence()
         return START_STICKY
     }
 

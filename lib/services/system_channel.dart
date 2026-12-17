@@ -238,4 +238,8 @@ class SystemChannel {
       await _ch.invokeMethod('syncClockAlarms', {'items': items, 'normal': normal, 'fajr': fajr});
     } catch (_) {}
   }
+
+  /// Notification access: lets Android keep the app alive without any trick.
+  static Future<bool> listenerEnabled() => _bool('listenerEnabled');
+  static Future<bool> openListenerSettings() => _bool('openListenerSettings');
 }

@@ -25,6 +25,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   bool _hasAudio = true;
   bool _alarmSilent = false;
   bool _stayDone = true;
+  bool _listenerOn = true;
   Timer? _timer;
 
   static const _tabular = [FontFeature.tabularFigures()];
@@ -39,6 +40,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     AlarmService.changes.addListener(_reload);
     stayAliveDone().then((d) {
       if (mounted) setState(() => _stayDone = d);
+    });
+    SystemChannel.listenerEnabled().then((l) {
+      if (mounted) setState(() => _listenerOn = l);
     });
     _reload();
   }
@@ -58,7 +62,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   // The alarm volume can be changed outside the app.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _reload();
+    if (state == AppLifecycleState.resumed) {
+      _reload();
+      SystemChannel.listenerEnabled().then((l) {
+        if (mounted) setState(() => _listenerOn = l);
+      });
+    }
   }
 
   @override
@@ -129,19 +138,23 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _hero(scheme, text),
         const SizedBox(height: 22),
         const UpdateBanner(),
-        if (!_stayDone) ...[
+        if (!_listenerOn || !_stayDone) ...[
           Card(
             color: scheme.tertiaryContainer,
             child: ListTile(
               leading: const Icon(Icons.shield_moon_rounded),
-              title: const Text('جهّز الأذان عشان ميتقفلش'),
-              subtitle: const Text('أربع خطوات بضغطة لكل واحدة. مهمة لو الأذان فاتك.'),
+              title: Text(_listenerOn ? 'جهّز الأذان عشان ميتقفلش' : 'فعّل الوصول للإشعارات'),
+              subtitle: Text(_listenerOn ? 'خطوات بضغطة لكل واحدة.' : 'خطوة واحدة بتخلي الأذان في وقته من غير ما تضيّع البطارية.'),
               trailing: const Icon(Icons.chevron_left_rounded),
               onTap: () async {
                 await Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const StayAliveScreen()));
                 final d = await stayAliveDone();
-                if (mounted) setState(() => _stayDone = d);
+                final l = await SystemChannel.listenerEnabled();
+                if (mounted) setState(() {
+                  _stayDone = d;
+                  _listenerOn = l;
+                });
               },
             ),
           ),

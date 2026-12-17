@@ -20,6 +20,7 @@ class StayAliveScreen extends StatefulWidget {
 
 class _StayAliveScreenState extends State<StayAliveScreen> with WidgetsBindingObserver {
   bool _battery = false;
+  bool _listener = false;
   bool _keep = true;
   final Set<int> _opened = {};
 
@@ -44,7 +45,9 @@ class _StayAliveScreenState extends State<StayAliveScreen> with WidgetsBindingOb
   Future<void> _refresh() async {
     final b = await PermissionsService.gateway.batteryUnrestricted();
     final k = await SystemChannel.keepAliveOn();
+    final l = await SystemChannel.listenerEnabled();
     if (mounted) setState(() {
+      _listener = l;
       _battery = b;
       _keep = k;
     });
@@ -104,6 +107,11 @@ class _StayAliveScreenState extends State<StayAliveScreen> with WidgetsBindingOb
             _refresh();
           },
         ),
+        _step(0, 'الوصول للإشعارات (الأهم)',
+            'فعّل أذان في الشاشة اللي هتفتح. التطبيق مش هيقرأ إشعاراتك، بس أندرويد بيسيب التطبيق شغال بسببه من غير استهلاك بطارية. لو ظهر تحذير "إعدادات مقيّدة"، افتح معلومات التطبيق ← النقط التلاتة ← السماح بالإعدادات المقيّدة وارجع.',
+            'افتح الإعدادات', () async {
+          await SystemChannel.openListenerSettings();
+        }, done: _listener),
         _step(1, 'استثناء من مسح الكل',
             'ده أهم واحد. لما تدوس مسح الكل الموبايل بيقفل التطبيقات ويلغي منبهاتها، وده اللي بيخلي الأذان يفوتك. هيفتح لك Phone Master: ضيف أذان لقايمة الاستثناء (القايمة البيضاء) أو عطّل تنظيفه. وبعدها امسح الكل زي عادتك ومش لازم تسيبه مفتوح.',
             'افتح قايمة الاستثناء', () async {

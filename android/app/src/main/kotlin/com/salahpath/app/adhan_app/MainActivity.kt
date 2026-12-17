@@ -1,6 +1,7 @@
 package com.salahpath.app.adhan_app
 
 import android.app.NotificationManager
+import android.content.ComponentName
 import android.content.Context
 import android.app.PendingIntent
 import android.content.Intent
@@ -107,6 +108,8 @@ class MainActivity : FlutterActivity() {
                         runOnUiThread { result.success(n) }
                     }.start()
                 }
+                "listenerEnabled" -> result.success(AdhanListenerService.isEnabled(this))
+                "openListenerSettings" -> result.success(openListenerSettings())
                 "armBackup" -> {
                     Thread { BackupTrigger.arm(this) }.start()
                     result.success(true)
@@ -295,6 +298,23 @@ class MainActivity : FlutterActivity() {
         true
     } catch (e: Exception) {
         false
+    }
+
+    private fun openListenerSettings(): Boolean {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                startActivity(
+                    Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+                        .putExtra(
+                            Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
+                            ComponentName(this, AdhanListenerService::class.java).flattenToString()
+                        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+                return true
+            }
+        } catch (e: Throwable) {
+        }
+        return openSettings(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
     }
 
     private fun openCleanWhitelist(): Boolean {
