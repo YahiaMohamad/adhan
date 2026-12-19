@@ -142,6 +142,8 @@ object Diag {
         } catch (e: Exception) {
         }
         head.append(punctuality(c))
+        val dropped = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("dropped", null)
+        if (dropped != null) head.append("آخر أذان اتلغى لأنه اتأخر: ").append(dropped).append(" دقيقة\n")
         head.append("---\n")
         val p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         return head.toString() + (p.getString(KEY, "") ?: "")

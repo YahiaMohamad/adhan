@@ -106,13 +106,13 @@ class KeepAliveService : Service() {
 
     companion object {
         private const val PREFS = "adhan_native"
-        private const val OFF = "keepalive_off"
+        private const val ON = "keepalive_on"
 
         fun isEnabled(c: Context) =
-            !c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(OFF, false)
+            c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(ON, false)
 
         fun setEnabled(c: Context, on: Boolean) {
-            c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(OFF, !on).apply()
+            c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(ON, on).apply()
             if (on) start(c) else c.stopService(Intent(c, KeepAliveService::class.java))
         }
 

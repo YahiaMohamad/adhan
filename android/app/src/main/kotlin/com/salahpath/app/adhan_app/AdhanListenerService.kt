@@ -13,7 +13,6 @@ import android.service.notification.NotificationListenerService
 class AdhanListenerService : NotificationListenerService() {
     override fun onListenerConnected() {
         Diag.log(this, "قارئ الإشعارات اتوصّل")
-        KeepAliveService.start(this) // lets it drop the silent-audio fallback
         BackupTrigger.arm(this)
     }
 

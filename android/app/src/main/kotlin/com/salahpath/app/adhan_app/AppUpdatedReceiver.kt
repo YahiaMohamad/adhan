@@ -35,32 +35,5 @@ class AppUpdatedReceiver : BroadcastReceiver() {
         } catch (e: Exception) {
             // Blocked in the background: the notification below covers it.
         }
-
-        try {
-            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            val pending = PendingIntent.getActivity(
-                context, 0, launch,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            val icon = context.resources.getIdentifier("ic_stat_adhan", "drawable", context.packageName)
-            val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                nm.createNotificationChannel(
-                    NotificationChannel("adhan_update", "تحديث التطبيق", NotificationManager.IMPORTANCE_HIGH)
-                )
-                Notification.Builder(context, "adhan_update").setTimeoutAfter(60_000)
-            } else {
-                @Suppress("DEPRECATION")
-                Notification.Builder(context)
-            }
-            builder
-                .setSmallIcon(if (icon != 0) icon else context.applicationInfo.icon)
-                .setContentTitle("أذان اتحدّث")
-                .setContentText("دوس هنا لو التطبيق مفتحش لوحده.")
-                .setContentIntent(pending)
-                .setAutoCancel(true)
-            nm.notify(7001, builder.build())
-        } catch (e: Exception) {
-            // Notifications not allowed: nothing more to do.
-        }
     }
 }

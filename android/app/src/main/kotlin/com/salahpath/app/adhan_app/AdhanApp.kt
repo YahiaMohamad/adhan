@@ -101,7 +101,6 @@ class AdhanApp : Application() {
                     if (lateMs > 10 * 60_000) {
                         lastStopReason = "متأخر $lateMin دقيقة، اتلغى"
                         handler.post { stopIfRinging() }
-                        notifyMissed(a.notificationSettings.title, a.dateTime.time)
                     }
                 }
             } catch (e: Exception) {
