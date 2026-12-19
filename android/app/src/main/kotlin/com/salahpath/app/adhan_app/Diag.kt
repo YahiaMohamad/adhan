@@ -48,6 +48,34 @@ object Diag {
             .count { now - it < 10 * 60_000 } >= 2
     }
 
+    private const val LATE = "late"
+
+    /** One adhan's real delay, in seconds, kept for the last 20. */
+    @Synchronized
+    fun addLate(c: Context, seconds: Long) {
+        val p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val list = (p.getString(LATE, "") ?: "").split(",").mapNotNull { it.toLongOrNull() }.toMutableList()
+        list.add(seconds)
+        while (list.size > 20) list.removeAt(0)
+        p.edit().putString(LATE, list.joinToString(",")).apply()
+    }
+
+    private fun punctuality(c: Context): String {
+        val p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val l = (p.getString(LATE, "") ?: "").split(",").mapNotNull { it.toLongOrNull() }
+        if (l.isEmpty()) return "الدقة: لسه مفيش أذان اتسجّل.\n"
+        val onTime = l.count { it <= 90 }
+        val sorted = l.sorted()
+        val median = sorted[sorted.size / 2] / 60
+        val worst = sorted.last() / 60
+        val verdict = when {
+            onTime == l.size -> "كل الأذانات في وقتها."
+            onTime * 10 >= l.size * 8 -> "الغالب في وقته."
+            else -> "الموبايل بيأخّر منبهات التطبيق (الوسيط $median دقيقة، الأسوأ $worst دقيقة). ده من نظام الشركة مش من المواعيد."
+        }
+        return "الدقة: $onTime من ${l.size} في وقتها (±دقيقة ونص). $verdict\n"
+    }
+
     /** Why Android ended this app's earlier processes (API 30+). */
     fun logExitReasons(c: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
@@ -102,6 +130,18 @@ object Diag {
         } catch (e: Exception) {
         }
         head.append("قارئ الإشعارات: ").append(if (AdhanListenerService.isEnabled(c)) "مفعّل" else "مش مفعّل").append('\n')
+        try {
+            val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+            head.append("الإشعارات مسموحة: ").append(if (nm.areNotificationsEnabled()) "أيوه" else "لأ!").append('\n')
+            if (Build.VERSION.SDK_INT >= 34) {
+                head.append("شاشة كاملة وقت الأذان: ").append(if (nm.canUseFullScreenIntent()) "أيوه" else "لأ!").append('\n')
+            }
+            val audio = c.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
+            head.append("صوت المنبه: ").append(audio.getStreamVolume(android.media.AudioManager.STREAM_ALARM))
+                .append(" من ").append(audio.getStreamMaxVolume(android.media.AudioManager.STREAM_ALARM)).append('\n')
+        } catch (e: Exception) {
+        }
+        head.append(punctuality(c))
         head.append("---\n")
         val p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         return head.toString() + (p.getString(KEY, "") ?: "")

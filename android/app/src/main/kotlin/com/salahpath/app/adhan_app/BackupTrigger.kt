@@ -53,7 +53,7 @@ object BackupTrigger {
         Thread {
             try {
                 val lateMs = System.currentTimeMillis() - plannedAt
-                if (lateMs > 2 * 60_000) {
+                if (lateMs > 10 * 60_000) {
                     Diag.log(app, "الاحتياطي: الأذان فات بـ${lateMs / 60_000} دقيقة، مش هشغّله ($id)")
                     arm(app)
                     return@Thread
@@ -64,6 +64,7 @@ object BackupTrigger {
                 if (ringing || alarm == null) {
                     Diag.log(app, "الاحتياطي: الأذان الأساسي اشتغل، مفيش حاجة أعملها ($id)")
                 } else {
+                    Diag.addLate(app, lateMs / 1000)
                     Diag.log(app, "الاحتياطي: الأذان الأساسي ماجاش، بشغّله دلوقتي ($id)")
                     AlarmApiImpl(app).setAlarm(alarm.copy(dateTime = Date(System.currentTimeMillis() + 2_000)))
                 }

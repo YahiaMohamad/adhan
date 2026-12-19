@@ -100,7 +100,7 @@ class KeepAliveService : Service() {
         }
         // With the notification listener on, Android keeps the app alive by
         // itself and the silent audio (which costs battery) is not needed.
-        if (AdhanListenerService.isEnabled(this)) stopSilence() else startSilence()
+        stopSilence() // the silent-audio trick drained the battery; it is gone
         return START_STICKY
     }
 
