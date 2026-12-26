@@ -17,7 +17,6 @@ def shell(cmd):
 
 def shot(name, wait=2):
     time.sleep(wait)
-    shell('am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS')
     open(f'{OUT}/{name}.png', 'wb').write(adb('exec-out', 'screencap', '-p', out=True))
     print('shot', name, flush=True)
 
