@@ -64,6 +64,7 @@ class AdhanApp : Application() {
                     if (now && !wasRinging) {
                         lastStopReason = "خلص لوحده أو من الإشعار"
                         Diag.log(this@AdhanApp, "الأذان بدأ يرن (${AlarmService.ringingAlarmIds})")
+                        if (AlarmService.ringingAlarmIds.any { it != 999 }) Usage.add(this@AdhanApp, "adhan_rang")
                         dropIfLate()
                     }
                     if (!now && wasRinging) Diag.log(this@AdhanApp, "الأذان وقف: $lastStopReason")

@@ -14,6 +14,7 @@ import '../widgets/alarm_volume_bar.dart';
 import '../widgets/muadhin_sheet.dart';
 import '../widgets/update_widgets.dart';
 import 'diag_screen.dart';
+import 'feedback_screen.dart';
 import 'publisher_screen.dart';
 import 'readiness_screen.dart';
 
@@ -303,9 +304,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
         const SizedBox(height: 10),
         Card(
           child: ListTile(
-            leading: const Icon(Icons.support_agent_rounded),
-            title: const Text('الإبلاغ عن مشكلة'),
-            subtitle: const Text('تقرير تنسخه وتبعته لو الأذان فاتك'),
+            leading: const Icon(Icons.rate_review_outlined),
+            title: const Text('ابعت رأيك أو مشكلة'),
+            subtitle: const Text('بيوصلنا على طول'),
+            trailing: const Icon(Icons.chevron_left_rounded),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => const FeedbackScreen())),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.receipt_long_rounded),
+            title: const Text('تقرير الأذان'),
+            subtitle: const Text('رنّ امتى، ولو فاتك إيه اللي منعه'),
             trailing: const Icon(Icons.chevron_left_rounded),
             onTap: () => Navigator.of(context)
                 .push(MaterialPageRoute<void>(builder: (_) => const DiagScreen())),

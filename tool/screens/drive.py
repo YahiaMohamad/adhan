@@ -155,6 +155,13 @@ def publisher():
     shot('15c_publisher', 4)
     scroll()
     shot('15d_publisher_more')
+    scroll(-1500)
+    tap('ابعت رأيك أو مشكلة', wait=3)
+    shot('15e_feedback')
+    tap('ضيف صورة شاشة', wait=5)
+    shot('15f_picker')
+    back()
+    back()
     back()
     for _ in range(3):
         scroll(-1500)

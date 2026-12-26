@@ -10,6 +10,7 @@ import 'screens/ringing_screen.dart';
 import 'screens/root_screen.dart';
 import 'services/alarm_service.dart';
 import 'services/download_service.dart';
+import 'services/insider.dart';
 import 'services/settings_service.dart';
 import 'services/system_channel.dart';
 import 'services/time_service.dart';
@@ -64,6 +65,8 @@ class _AdhanAppState extends State<AdhanApp> with WidgetsBindingObserver {
       }
     });
     widget.boot.catchError((_) {}).then((_) => _load());
+    // After the first frame, so counting never slows the start.
+    WidgetsBinding.instance.addPostFrameCallback((_) => Insider.start());
   }
 
   Future<void> _load() async {
@@ -130,7 +133,9 @@ class _AdhanAppState extends State<AdhanApp> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) Insider.stop();
     if (state == AppLifecycleState.resumed) {
+      Insider.start();
       _catchRinging();
       UpdateService.onResume();
       if (_permissionsChecked == true) _arm(full: false);

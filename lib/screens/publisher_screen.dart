@@ -3,7 +3,9 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import '../services/family_catalog.dart';
+import '../services/insider.dart';
 import '../services/system_channel.dart';
+import 'feedback_screen.dart';
 
 /// «عن الناشر», with cards for our other apps.
 class PublisherScreen extends StatefulWidget {
@@ -17,17 +19,21 @@ class _PublisherScreenState extends State<PublisherScreen>
     with WidgetsBindingObserver {
   Catalog? _catalog;
   Set<String> _installed = {};
+  final String _from = Insider.currentScreen;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _from; // remember where we came from before switching
+    Insider.screen('publisher');
     _load();
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    Insider.screen(_from);
     super.dispose();
   }
 
@@ -70,6 +76,17 @@ class _PublisherScreenState extends State<PublisherScreen>
                     style: text.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 4),
                 Text(c.about, style: text.bodyLarge),
+                const SizedBox(height: 14),
+                FilledButton(
+                  onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                          builder: (_) => const FeedbackScreen())),
+                  child: const Text('ابعت رأيك أو مشكلة'),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                    'بنعدّ أرقام استخدام من غير أسماء ولا محتوى، عشان نحسّن التطبيق.',
+                    style: text.bodySmall),
                 const SizedBox(height: 20),
                 Text('تطبيقاتنا التانية',
                     style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
@@ -138,9 +155,12 @@ class _AppCard extends StatelessWidget {
           ],
           const SizedBox(height: 10),
           FilledButton.tonal(
-            onPressed: () => installed
-                ? SystemChannel.openApp(app.id)
-                : SystemChannel.openUrl(app.apk),
+            onPressed: () {
+              Insider.count('family_tap');
+              installed
+                  ? SystemChannel.openApp(app.id)
+                  : SystemChannel.openUrl(app.apk);
+            },
             child: Text(installed ? 'افتح' : 'نزّل'),
           ),
         ]),

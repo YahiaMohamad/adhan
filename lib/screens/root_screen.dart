@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../services/insider.dart';
 import 'home_screen.dart';
 import 'settings_screen.dart';
 
@@ -20,7 +21,16 @@ class RootScreen extends StatefulWidget {
 class _RootScreenState extends State<RootScreen> {
   int _index = 0;
 
-  void _openTab(int i) => setState(() => _index = i);
+  @override
+  void initState() {
+    super.initState();
+    Insider.screen('main');
+  }
+
+  void _openTab(int i) {
+    Insider.screen(i == 0 ? 'main' : 'settings');
+    setState(() => _index = i);
+  }
 
   @override
   Widget build(BuildContext context) {

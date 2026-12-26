@@ -33,7 +33,7 @@ class Catalog {
 class FamilyCatalog {
   static const ownId = 'com.salahpath.app.adhan';
   static const _base =
-      'https://raw.githubusercontent.com/YahiaMohamad/tathbeet/main/catalog/';
+      'https://raw.githubusercontent.com/YahiaMohamad/android-apps/main/';
 
   static Catalog parse(String text) {
     final root = jsonDecode(text) as Map<String, dynamic>;

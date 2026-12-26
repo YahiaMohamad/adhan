@@ -1,5 +1,6 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'insider.dart';
 import 'system_channel.dart';
 
 /// Optional Google sign-in. Nothing in the app depends on it: the adhan works
@@ -20,7 +21,13 @@ class Account {
   static Future<String?> signIn() async {
     final r = await SystemChannel.googleSignIn(webClientId);
     final email = r['email'];
-    if (email == null) return r['error'] ?? 'معرفناش ندخل. جرّب تاني.';
+    if (email == null) {
+      Insider.count('signin_failed');
+      return r['error'] ?? 'معرفناش ندخل. جرّب تاني.';
+    }
+    await Insider.init();
+    Insider.user(email);
+    Insider.count('signin_ok');
     await (await SharedPreferences.getInstance())
         .setString('account_email', email);
     return null;
@@ -28,6 +35,7 @@ class Account {
 
   static Future<void> signOut() async {
     await (await SharedPreferences.getInstance()).remove('account_email');
+    Insider.user('');
     await SystemChannel.googleSignOut();
   }
 }

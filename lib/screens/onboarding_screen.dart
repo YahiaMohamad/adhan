@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/muadhin.dart';
 import '../services/account.dart';
 import '../services/alarm_service.dart';
+import '../services/insider.dart';
 import '../services/permissions_service.dart';
 import '../services/settings_service.dart';
 import '../services/system_channel.dart';
@@ -32,6 +33,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    Insider.screen('onboarding');
     _refresh();
   }
 
@@ -92,7 +94,13 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     }
   }
 
+  void _skip() {
+    Insider.count('signin_skipped');
+    _finish();
+  }
+
   Future<void> _finish() async {
+    Insider.screen('main');
     await SettingsService.setPermissionsChecked(true);
     await SystemChannel.allowAlarmsInDnd();
     widget.onFinished();
@@ -109,7 +117,10 @@ class _OnboardingScreenState extends State<OnboardingScreen>
             Expanded(
               child: PageView(
                 controller: _pages,
-                onPageChanged: (i) => setState(() => _page = i),
+                onPageChanged: (i) {
+                  Insider.screen(i == 4 ? 'signin' : 'onboarding');
+                  setState(() => _page = i);
+                },
                 children: [
                   _welcome(context),
                   _how(context),
@@ -154,7 +165,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                   }),
                 ),
                 if (_page == 4)
-                  TextButton(onPressed: _finish, child: const Text('تخطّي')),
+                  TextButton(onPressed: _skip, child: const Text('تخطّي')),
               ]),
             ),
           ],
@@ -313,7 +324,9 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       top: Icon(Icons.account_circle_rounded,
           size: 84, color: Theme.of(context).colorScheme.primary),
       title: 'تدخل بحسابك؟',
-      body: 'دي خطوة اختيارية. الأذان بيشتغل من غير حساب ومن غير نت.',
+      body: 'دي خطوة اختيارية، والأذان بيشتغل من غير حساب ومن غير نت. '
+          'التسجيل بيخلّينا نوصلك لو اشتكيت أو طلبت حاجة، ولو مش عايز تقدر '
+          'تبلّغنا من غير ما نعرف انت مين.',
     );
   }
 

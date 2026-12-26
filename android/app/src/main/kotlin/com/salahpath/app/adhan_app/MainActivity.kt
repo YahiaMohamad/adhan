@@ -105,6 +105,20 @@ class MainActivity : FlutterActivity() {
                         false
                     })
                 }
+                "appInfo" -> {
+                    val info = packageManager.getPackageInfo(packageName, 0)
+                    val code = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.longVersionCode
+                    else @Suppress("DEPRECATION") info.versionCode.toLong()
+                    result.success(
+                        mapOf(
+                            // Split APKs add 1000-4000 per CPU type to the build number.
+                            "code" to (code % 1000).toString(),
+                            "device" to "${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}"
+                        )
+                    )
+                }
+                "takeUsage" -> result.success(Usage.take(this))
+                "pickImage" -> pickImage(result)
                 "googleSignIn" -> GoogleAccount.signIn(this, call.arguments as? String ?: "", result)
                 "googleSignOut" -> {
                     GoogleAccount.signOut(this)
@@ -495,4 +509,39 @@ class MainActivity : FlutterActivity() {
             false
         }
     }
+
+    private var imageResult: MethodChannel.Result? = null
+
+    /** The system picker, for the screenshot attached to feedback. */
+    private fun pickImage(result: MethodChannel.Result) {
+        imageResult?.success(null)
+        imageResult = result
+        try {
+            val intent = Intent(Intent.ACTION_GET_CONTENT).setType("image/*")
+                .addCategory(Intent.CATEGORY_OPENABLE)
+            startActivityForResult(intent, PICK_IMAGE)
+        } catch (e: Exception) {
+            imageResult = null
+            result.success(null)
+        }
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != PICK_IMAGE) return
+        val result = imageResult ?: return
+        imageResult = null
+        val uri = data?.data
+        if (resultCode != RESULT_OK || uri == null) {
+            result.success(null)
+            return
+        }
+        Thread {
+            val text = Usage.shrink(this, uri)
+            runOnUiThread { result.success(text) }
+        }.start()
+    }
+
+    private val PICK_IMAGE = 4711
+
 }

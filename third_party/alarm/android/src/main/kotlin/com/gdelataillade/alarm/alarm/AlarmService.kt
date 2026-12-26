@@ -195,6 +195,10 @@ class AlarmService : Service() {
                     "dropped", "" + lateMs / 60_000
                 ).apply()
                 alarmStorage?.unsaveAlarm(id)
+                // Read by the app's usage numbers (Usage.kt).
+                val day = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+                val usage = getSharedPreferences("adhan_usage", MODE_PRIVATE)
+                usage.edit().putInt("$day|adhan_dropped", usage.getInt("$day|adhan_dropped", 0) + 1).apply()
             } catch (e: Exception) {
             }
             fulfillForegroundObligation()

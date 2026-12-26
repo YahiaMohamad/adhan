@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:async';
 
 import 'package:flutter/services.dart';
@@ -279,6 +280,34 @@ class SystemChannel {
     try {
       await _ch.invokeMethod('openUrl', url);
     } catch (_) {}
+  }
+
+  static Future<Map<String, String>> appInfo() async {
+    try {
+      return await _ch.invokeMapMethod<String, String>('appInfo') ?? {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  /// Adhan counts kept by the phone side since the last call.
+  static Future<Map<String, int>> takeUsage() async {
+    try {
+      final raw = await _ch.invokeMethod<String>('takeUsage');
+      if (raw == null) return {};
+      return (jsonDecode(raw) as Map).cast<String, int>();
+    } catch (_) {
+      return {};
+    }
+  }
+
+  /// A picked picture as a small base64 JPEG, or null.
+  static Future<String?> pickImage() async {
+    try {
+      return await _ch.invokeMethod<String>('pickImage');
+    } catch (_) {
+      return null;
+    }
   }
 
   static Future<Map<String, String>> googleSignIn(String clientId) async {

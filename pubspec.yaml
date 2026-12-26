@@ -10,6 +10,7 @@ dependencies:
   flutter:
     sdk: flutter
   adhan: 2.0.0+1
+  crypto: ^3.0.6
   alarm: 5.15.0
   shared_preferences: ^2.5.4
   http: 1.6.0
