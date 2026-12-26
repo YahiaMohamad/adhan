@@ -179,7 +179,10 @@ def widget():
         scroll(600)
     shell('logcat -c')
     print('BUTTON', find('ضيف ويدجت'), flush=True)
-    tap('ضيف ويدجت', wait=1)
+    # The label belongs to the whole card; the widget row is its lower half.
+    b = find('ضيف ويدجت')
+    shell(f'input tap {(b[0] + b[2]) // 2} {b[3] - 90}')
+    time.sleep(1)
     shot('19b_widget_tapped', 0)
     time.sleep(7)
     print('PROVIDER', shell('dumpsys appwidget | grep -i -A3 salahpath | head -30'), flush=True)
