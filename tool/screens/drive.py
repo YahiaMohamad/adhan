@@ -17,6 +17,7 @@ def shell(cmd):
 
 def shot(name, wait=2):
     time.sleep(wait)
+    shell('am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS')
     open(f'{OUT}/{name}.png', 'wb').write(adb('exec-out', 'screencap', '-p', out=True))
     print('shot', name, flush=True)
 
@@ -80,6 +81,7 @@ def onboarding():
     launch()
     shot('01_splash', 0.7)
     time.sleep(8)
+    print('LABELS', [t for t, _ in nodes() if t.strip()][:40], flush=True)
     shot('02_welcome')
     tap('يلا نبدأ')
     shot('03_how')

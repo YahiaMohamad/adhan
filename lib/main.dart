@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:alarm/alarm.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 
 import 'screens/onboarding_screen.dart';
 import 'screens/ringing_screen.dart';
@@ -16,6 +17,10 @@ import 'widgets/brand.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Screenshot builds expose every label so the driver script can tap it.
+  if (const bool.fromEnvironment('SCREENS')) {
+    SemanticsBinding.instance.ensureSemantics();
+  }
   // Start the engine work now but do not wait for it: the first screen must
   // appear at once, and the app finishes booting behind it.
   final boot = () async {

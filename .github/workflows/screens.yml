@@ -28,7 +28,7 @@ jobs:
       - name: Build
         run: |
           flutter pub get
-          flutter build apk --release --target-platform android-x64 --build-name=1.9.0 --build-number=23
+          flutter build apk --release --target-platform android-x64 --build-name=1.9.0 --build-number=23 --dart-define=SCREENS=true
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -45,8 +45,10 @@ jobs:
             adb root && sleep 5
             adb shell setprop persist.sys.timezone Africa/Cairo
             adb shell settings put system time_12_24 12
+            adb shell settings put global hide_error_dialogs 1
+            sleep 60
             adb install build/app/outputs/flutter-apk/app-release.apk
-            python3 tool/screens/drive.py
+            mkdir -p shots && python3 tool/screens/drive.py 2>&1 | tee shots/log.txt
       - name: Publish screenshots to their own branch
         if: always()
         run: |
