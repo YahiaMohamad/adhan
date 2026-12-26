@@ -36,9 +36,9 @@ class Muadhin {
     Muadhin(
       id: 'egypt',
       nameArabic: 'الأذان المصري',
-      description: 'الأداء المصري الأصيل',
+      description: 'الأداء المصري. أذان الفجر بصوت الحرم النبوي',
       downloadUrl: 'https://cdn.mawaqit.net/audio/adhan-egypt.mp3',
-      fajrDownloadUrl: 'https://cdn.mawaqit.net/audio/adhan-egypt-fajr.mp3',
+      fajrDownloadUrl: 'https://cdn.mawaqit.net/audio/adhan-madina-fajr.mp3',
     ),
     Muadhin(
       id: 'quds',
@@ -46,13 +46,6 @@ class Muadhin {
       description: 'أذان المسجد الأقصى',
       downloadUrl: 'https://cdn.mawaqit.net/audio/adhan-quds.mp3',
       fajrDownloadUrl: 'https://cdn.mawaqit.net/audio/adhan-quds-fajr.mp3',
-    ),
-    Muadhin(
-      id: 'algeria',
-      nameArabic: 'الأذان الجزائري',
-      description: 'الأداء الجزائري',
-      downloadUrl: 'https://cdn.mawaqit.net/audio/adhan-algeria.mp3',
-      fajrDownloadUrl: 'https://cdn.mawaqit.net/audio/adhan-algeria-fajr.mp3',
     ),
   ];
 

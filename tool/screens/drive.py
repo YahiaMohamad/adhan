@@ -152,7 +152,10 @@ def readiness():
 
 
 def ringing():
-    time.sleep(14)
+    for _ in range(20):
+        if find('إيقاف الأذان'):
+            break
+        time.sleep(2)
     shot('18_ringing', 1)
     tap('إيقاف الأذان', wait=3)
     back()
@@ -191,7 +194,7 @@ def lockscreen():
     scroll(-1500)
     tap('جرّب الأذان', wait=1)
     shell('input keyevent 26')  # screen off
-    shot('22_ringing_locked', 16)
+    shot('22_ringing_locked', 25)
 
 
 for name, fn in [('onboarding', onboarding), ('home', home), ('settings', settings),

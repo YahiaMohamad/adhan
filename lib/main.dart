@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:alarm/alarm.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 
 import 'screens/onboarding_screen.dart';
 import 'screens/ringing_screen.dart';
 import 'screens/root_screen.dart';
 import 'services/alarm_service.dart';
+import 'services/download_service.dart';
 import 'services/settings_service.dart';
 import 'services/system_channel.dart';
 import 'services/time_service.dart';
@@ -46,14 +48,14 @@ class _AdhanAppState extends State<AdhanApp> with WidgetsBindingObserver {
   int? _ringingAlarmId;
   StreamSubscription<AlarmSettings>? _ringSub;
   Timer? _clockWatch;
+  final _navigator = GlobalKey<NavigatorState>();
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _ringSub = Alarm.ringStream.stream.listen((settings) {
-      AlarmService.ringing = true;
-      setState(() => _ringingAlarmId = settings.id);
+      _showRinging(settings.id);
     });
     // Notice the user changing the phone's clock while the app is open.
     _clockWatch = Timer.periodic(const Duration(seconds: 30), (_) async {
@@ -80,7 +82,28 @@ class _AdhanAppState extends State<AdhanApp> with WidgetsBindingObserver {
     if (checked) {
       await Future<void>.delayed(const Duration(milliseconds: 800));
       await _arm(full: true);
+      await _completeAudio();
     }
+  }
+
+  /// A chosen voice whose Fajr recording is missing gets it quietly.
+  Future<void> _completeAudio() async {
+    try {
+      final m = await SettingsService.getMuadhin();
+      if (await DownloadService.downloadedPath(m.fileName) == null) return;
+      if (await DownloadService.isDownloaded(m)) return;
+      await DownloadService.downloadBoth(m);
+      await AlarmService.scheduleDailyPrayers();
+    } catch (_) {
+      // No network right now: the next launch tries again.
+    }
+  }
+
+  /// Closes any page or sheet on top, so the stop button is what is seen.
+  void _showRinging(int id) {
+    AlarmService.ringing = true;
+    _navigator.currentState?.popUntil((r) => r.isFirst);
+    setState(() => _ringingAlarmId = id);
   }
 
   /// The app can start because an adhan is already ringing (full-screen
@@ -89,8 +112,7 @@ class _AdhanAppState extends State<AdhanApp> with WidgetsBindingObserver {
     try {
       for (final a in await Alarm.getAlarms()) {
         if (await Alarm.isRinging(a.id)) {
-          AlarmService.ringing = true;
-          if (mounted) setState(() => _ringingAlarmId = a.id);
+          if (mounted) _showRinging(a.id);
           return;
         }
       }
@@ -177,14 +199,23 @@ class _AdhanAppState extends State<AdhanApp> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'ميقات',
+      navigatorKey: _navigator,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: _themeMode,
-      builder: (context, child) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: child ?? const SizedBox.shrink(),
-      ),
+      builder: (context, child) {
+        // Dark status-bar icons on light screens, light ones on dark screens.
+        final dark = Theme.of(context).brightness == Brightness.dark;
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: (dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+              .copyWith(statusBarColor: Colors.transparent),
+          child: Directionality(
+            textDirection: TextDirection.rtl,
+            child: child ?? const SizedBox.shrink(),
+          ),
+        );
+      },
       home: _home(),
     );
   }
