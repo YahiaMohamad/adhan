@@ -1,0 +1,200 @@
+"""Drives the installed app on an emulator and saves screenshots."""
+import re, subprocess, time, os, sys
+
+OUT = 'shots'
+PKG = 'com.salahpath.app.adhan'
+os.makedirs(OUT, exist_ok=True)
+
+
+def adb(*a, out=False):
+    r = subprocess.run(['adb', *a], capture_output=True, timeout=120)
+    return r.stdout if out else r.stdout.decode('utf-8', 'replace')
+
+
+def shell(cmd):
+    return adb('shell', cmd)
+
+
+def shot(name, wait=2):
+    time.sleep(wait)
+    open(f'{OUT}/{name}.png', 'wb').write(adb('exec-out', 'screencap', '-p', out=True))
+    print('shot', name, flush=True)
+
+
+def nodes():
+    shell('uiautomator dump /sdcard/u.xml')
+    x = shell('cat /sdcard/u.xml')
+    res = []
+    for n in re.findall(r'<node [^>]*>', x):
+        t = re.search(r' text="([^"]*)"', n).group(1)
+        d = re.search(r' content-desc="([^"]*)"', n).group(1)
+        b = list(map(int, re.findall(r'\d+', re.search(r'bounds="([^"]*)"', n).group(1))))
+        res.append((t + ' ' + d, b))
+    return res
+
+
+def find(label, last=False):
+    hits = [b for s, b in nodes() if label in s]
+    if not hits:
+        return None
+    # the smallest matching node is the actual control
+    hits.sort(key=lambda b: (b[2] - b[0]) * (b[3] - b[1]))
+    return hits[-1] if last else hits[0]
+
+
+def tap(label, tries=4, wait=2):
+    for _ in range(tries):
+        b = find(label)
+        if b:
+            shell(f'input tap {(b[0] + b[2]) // 2} {(b[1] + b[3]) // 2}')
+            time.sleep(wait)
+            return True
+        time.sleep(2)
+    print('NOT FOUND', label, [s for s, _ in nodes() if s.strip()][:40], flush=True)
+    return False
+
+
+def scroll(dy=1200):
+    shell(f'input swipe 540 1800 540 {1800 - dy} 500')
+    time.sleep(1.5)
+
+
+def back():
+    shell('input keyevent 4')
+    time.sleep(1.5)
+
+
+def launch():
+    shell(f'monkey -p {PKG} -c android.intent.category.LAUNCHER 1')
+
+
+def step(name, fn):
+    try:
+        fn()
+    except Exception as e:
+        print('STEP FAILED', name, e, flush=True)
+        shot('debug_' + name, 0)
+
+
+def onboarding():
+    launch()
+    shot('01_splash', 0.7)
+    time.sleep(8)
+    shot('02_welcome')
+    tap('يلا نبدأ')
+    shot('03_how')
+    tap('تمام')
+    shot('04_voice')
+    tap('اختار وحمّل', wait=3)
+    shot('05_muadhin_list')
+    tap('الأذان المصري', wait=25)
+    shot('06_muadhin_downloaded')
+    tap('تم')
+    shot('07_voice_done')
+    tap('كمّل')
+    shot('08_permissions')
+
+
+def grant():
+    shell(f'pm grant {PKG} android.permission.POST_NOTIFICATIONS')
+    for op in ['SCHEDULE_EXACT_ALARM', 'USE_FULL_SCREEN_INTENT']:
+        shell(f'appops set {PKG} {op} allow')
+    shell(f'dumpsys deviceidle whitelist +{PKG}')
+    shell(f'cmd notification allow_dnd {PKG}')
+
+
+def home():
+    grant()
+    # leaving and coming back makes the app re-read its permissions
+    shell('input keyevent 3')
+    time.sleep(2)
+    launch()
+    time.sleep(3)
+    shot('09_permissions_done')
+    tap('ابدأ', wait=8)
+    shot('10_home_update_banner', 6)
+    tap('حدّث', wait=1) if False else None
+    b = find('نسخة جديدة')
+    if b:
+        shell(f'input tap {(b[0] + b[2]) // 2} {b[1] + 40}')
+        shot('11_update_sheet', 3)
+        back()
+    tap('لاحقًا')
+    shot('12_home', 4)
+    scroll()
+    shot('13_home_scrolled')
+    scroll(-1200)
+
+
+def settings():
+    tap('الإعدادات', wait=3)
+    shot('14_settings')
+    scroll()
+    shot('15_settings_more')
+    scroll(-1200)
+    scroll(-1200)
+
+
+def readiness():
+    for _ in range(3):
+        if find('جاهزية الأذان'):
+            break
+        scroll(700)
+    tap('جاهزية الأذان', wait=3)
+    shot('16_readiness')
+    scroll()
+    scroll()
+    shot('17_readiness_bottom')
+    tap('جرّب الأذان', wait=1)
+
+
+def ringing():
+    time.sleep(14)
+    shot('18_ringing', 1)
+    tap('إيقاف الأذان', wait=3)
+    back()
+
+
+def notification():
+    shell('input keyevent 3')
+    time.sleep(3)
+    shell('cmd statusbar expand-notifications')
+    shot('19_notification', 3)
+    shell('cmd statusbar collapse')
+    time.sleep(2)
+
+
+def widget():
+    launch()
+    time.sleep(4)
+    tap('الإعدادات', wait=3)
+    for _ in range(4):
+        if find('ضيف ويدجت'):
+            break
+        scroll(600)
+    tap('ضيف ويدجت', wait=4)
+    shot('20_widget_dialog')
+    if not tap('Add to home screen', tries=2):
+        tap('Add automatically', tries=2)
+    shell('input keyevent 3')
+    shot('21_widget_home', 5)
+
+
+def lockscreen():
+    launch()
+    time.sleep(4)
+    tap('الإعدادات', wait=3)
+    scroll(-1500)
+    scroll(-1500)
+    tap('جرّب الأذان', wait=1)
+    shell('input keyevent 26')  # screen off
+    shot('22_ringing_locked', 16)
+
+
+for name, fn in [('onboarding', onboarding), ('home', home), ('settings', settings),
+                 ('readiness', readiness), ('ringing', ringing),
+                 ('notification', notification), ('widget', widget),
+                 ('lockscreen', lockscreen)]:
+    step(name, fn)
+
+open(f'{OUT}/crash.txt', 'w').write(shell('logcat -d -b crash | tail -80'))
