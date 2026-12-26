@@ -123,7 +123,7 @@ def home():
         shell(f'input tap {(b[0] + b[2]) // 2} {b[1] + 40}')
         shot('11_update_sheet', 3)
         back()
-    tap('لاحقًا')
+    tap('بعدين')
     shot('12_home', 4)
     scroll()
     shot('13_home_scrolled')
