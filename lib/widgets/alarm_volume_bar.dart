@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../services/format.dart';
+
 import '../services/system_channel.dart';
 
 /// Shows the phone's alarm volume, which is the volume the adhan will have.
@@ -100,7 +102,7 @@ class _AlarmVolumeBarState extends State<AlarmVolumeBar>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('صوت المنبه ${(v * 100).round()}%',
+                Text('صوت المنبه ${arDigits((v * 100).round())}٪',
                     style: text.labelLarge?.copyWith(
                       fontWeight: FontWeight.w700,
                       color: silent ? scheme.onErrorContainer : scheme.onSurface,

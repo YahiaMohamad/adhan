@@ -43,11 +43,12 @@ def find(label, last=False):
     return hits[-1] if last else hits[0]
 
 
-def tap(label, tries=4, wait=2):
+def tap(label, tries=4, wait=2, top=False):
     for _ in range(tries):
         b = find(label)
         if b:
-            shell(f'input tap {(b[0] + b[2]) // 2} {(b[1] + b[3]) // 2}')
+            y = b[1] + 45 if top else (b[1] + b[3]) // 2
+            shell(f'input tap {(b[0] + b[2]) // 2} {y}')
             time.sleep(wait)
             return True
         time.sleep(2)
@@ -89,7 +90,7 @@ def onboarding():
     shot('04_voice')
     tap('اختار وحمّل', wait=3)
     shot('05_muadhin_list')
-    tap('الأذان المصري', wait=25)
+    tap('الأذان المصري', wait=40, top=True)
     shot('06_muadhin_downloaded')
     tap('تم')
     shot('07_voice_done')
