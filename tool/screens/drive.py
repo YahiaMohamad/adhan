@@ -178,9 +178,12 @@ def widget():
             break
         scroll(600)
     shell('logcat -c')
-    tap('ضيف ويدجت', wait=8)
+    print('BUTTON', find('ضيف ويدجت'), flush=True)
+    tap('ضيف ويدجت', wait=1)
+    shot('19b_widget_tapped', 0)
+    time.sleep(7)
     print('PROVIDER', shell('dumpsys appwidget | grep -i -A3 salahpath | head -30'), flush=True)
-    print('LOG', shell("logcat -d | grep -i -E 'appwidget|pinitem|PinRequest|salahpath.*Exception|AddItemActivity' | tail -30"), flush=True)
+    print('LOG', shell("logcat -d | grep -i -E 'MiqatPin|appwidget|pinitem|PinRequest|ShortcutService|AddItemActivity|ActivityTaskManager: START' | tail -30"), flush=True)
     print('FOCUS', shell('dumpsys window | grep -i mCurrentFocus'), flush=True)
     shot('20_widget_dialog', 3)
     if not tap('Add to home screen', tries=2):

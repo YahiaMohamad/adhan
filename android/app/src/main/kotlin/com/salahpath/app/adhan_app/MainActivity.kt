@@ -462,11 +462,15 @@ class MainActivity : FlutterActivity() {
         return try {
             val mgr = android.appwidget.AppWidgetManager.getInstance(this)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && mgr.isRequestPinAppWidgetSupported) {
-                mgr.requestPinAppWidget(ComponentName(this, NextPrayerWidget::class.java), null, null)
+                val asked = mgr.requestPinAppWidget(ComponentName(this, NextPrayerWidget::class.java), null, null)
+                android.util.Log.i("MiqatPin", "asked=$asked")
+                asked
             } else {
+                android.util.Log.i("MiqatPin", "unsupported")
                 false
             }
         } catch (e: Exception) {
+            android.util.Log.w("MiqatPin", e)
             false
         }
     }
