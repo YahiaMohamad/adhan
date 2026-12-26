@@ -5,9 +5,10 @@ import 'system_channel.dart';
 /// Optional Google sign-in. Nothing in the app depends on it: the adhan works
 /// without an account and without the net.
 class Account {
-  /// Web client id from the Firebase project. Empty hides sign-in everywhere,
-  /// so no button is ever shown that cannot work.
-  static const webClientId = '';
+  /// Web client id of Miqat's own Firebase project (miqat-52410). Empty would
+  /// hide sign-in everywhere.
+  static const webClientId =
+      '173093760542-9abitk8er5anea2s8f98u4acgrk4sd69.apps.googleusercontent.com';
 
   static bool get enabled =>
       webClientId.isNotEmpty || const bool.fromEnvironment('SCREENS');

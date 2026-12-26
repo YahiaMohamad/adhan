@@ -115,6 +115,12 @@ def home():
     shot('09_permissions_done')
     tap('كمّل', wait=3)
     shot('09b_account')
+    shell('logcat -c')
+    tap('ادخل بحساب جوجل', wait=8)
+    shot('09c_google')
+    print('SIGNIN', shell('dumpsys window | grep -i mCurrentFocus'), shell("logcat -d | grep -i -E 'credential|GetCredential|GoogleSignIn' | tail -15"), flush=True)
+    if not find('تخطّي'):
+        back()
     tap('تخطّي', wait=8)
     shot('10_home_update_banner', 6)
     tap('حدّث', wait=1) if False else None
