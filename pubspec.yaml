@@ -33,6 +33,9 @@ flutter:
           weight: 500
         - asset: assets/fonts/IBMPlexSansArabic-Bold.ttf
           weight: 700
+    - family: AmiriQuran
+      fonts:
+        - asset: assets/fonts/AmiriQuran.ttf
     - family: Reem
       fonts:
         - asset: assets/fonts/ReemKufi.ttf

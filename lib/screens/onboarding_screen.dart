@@ -163,17 +163,42 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     );
   }
 
+  /// The name and the verse it comes from, with nothing explained.
   Widget _welcome(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return _frame(
-      context,
-      top: Column(children: [
-        const BrandMark(size: 132),
+    final text = Theme.of(context).textTheme;
+    final dark = scheme.brightness == Brightness.dark;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(28, 64, 28, 12),
+      children: [
+        const Center(child: BrandMark(size: 140)),
         const SizedBox(height: 18),
-        Text(Brand.name, style: brandStyle(44, scheme.primary)),
-      ]),
-      title: Brand.tagline,
-      body: 'أذان بصوت المنبه في وقت كل صلاة. حتى لو الموبايل مقفول أو صامت، وحتى لو التطبيق مقفول.',
+        Center(child: Text(Brand.name, style: brandStyle(48, scheme.primary))),
+        const SizedBox(height: 44),
+        Text.rich(
+          TextSpan(
+            children: [
+              const TextSpan(
+                  text: '\uFD3F إِنَّ الصَّلَاةَ كَانَتْ عَلَى الْمُؤْمِنِينَ كِتَابًا '),
+              TextSpan(
+                  text: 'مَّوْقُوتًا',
+                  style: TextStyle(
+                      color: dark ? Brand.gold : const Color(0xFFA87614))),
+              const TextSpan(text: ' \uFD3E'),
+            ],
+          ),
+          textAlign: TextAlign.center,
+          style: TextStyle(
+              fontFamily: 'AmiriQuran',
+              fontSize: 26,
+              height: 2.2,
+              color: scheme.onSurface),
+        ),
+        const SizedBox(height: 10),
+        Text('النساء ١٠٣',
+            textAlign: TextAlign.center,
+            style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
+      ],
     );
   }
 
