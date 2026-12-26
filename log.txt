@@ -1,0 +1,44 @@
+shot 01_splash
+LABELS [' ميقات', ' ﴿ إِنَّ الصَّلَاةَ كَانَتْ عَلَى الْمُؤْمِنِينَ كِتَابًا مَّوْقُوتًا ﴾', ' النساء ١٠٣', ' يلا نبدأ']
+shot 02_welcome
+shot 03_how
+shot 04_voice
+shot 05_muadhin_list
+shot 06_muadhin_downloaded
+shot 07_voice_done
+shot 08_permissions
+shot 09_permissions_done
+shot 09b_account
+shot 10_home_update_banner
+shot 11_update_sheet
+shot 12_home
+shot 13_home_scrolled
+shot 14_settings
+shot 15_settings_more
+shot 15b_settings_app
+shot 15c_publisher
+shot 15d_publisher_more
+shot 16_readiness
+shot 17_readiness_bottom
+shot 18_ringing
+shot 19_notification
+BUTTON [53, 1724, 1028, 2105]
+shot 19b_widget_tapped
+PROVIDER   [28] provider ProviderId{user:0, app:10192, cmp:ComponentInfo{com.salahpath.app.adhan/com.salahpath.app.adhan_app.NextPrayerWidget}}
+    min=(64001x28161)   minResize=(64001x28161) updatePeriodMillis=1800000 resizeMode=1 widgetCategory=1 autoAdvanceViewId=-1 initialLayout=#7f0b003b initialKeyguardLayout=#0   zombie=false
+ 
+Widgets:
+
+LOG 12-26 10:35:41.584   836   877 V WindowManagerShell: Transition requested: android.os.BinderProxy@d8c3d5a TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=10 displayId=0 isRunning=true baseIntent=Intent { act=android.content.pm.action.CONFIRM_PIN_APPWIDGET flg=0x10808000 cmp=com.google.android.apps.nexuslauncher/com.android.launcher3.dragndrop.AddItemActivity } baseActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.android.launcher3.dragndrop.AddItemActivity} topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.android.launcher3.dragndrop.AddItemActivity} origActivity=null realActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.android.launcher3.dragndrop.AddItemActivity} numActivities=1 lastActiveTime=372592 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@d03bb8b} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{63d6468 com.android.launcher3.dragndrop.AddItemActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-26 10:35:41.585   521  1672 I ActivityTaskManager: START u0 {act=android.content.pm.action.CONFIRM_PIN_APPWIDGET flg=0x10008000 cmp=com.google.android.apps.nexuslauncher/com.android.launcher3.dragndrop.AddItemActivity (has extras)} with LAUNCH_MULTIPLE from uid 1000 (BAL_ALLOW_ALLOWLISTED_UID) result code=0
+12-26 10:35:41.585  5801  5801 I MiqatPin: asked=true
+12-26 10:35:41.800   521  2383 D CoreBackPreview: Window{bca855e u0 com.google.android.apps.nexuslauncher/com.android.launcher3.dragndrop.AddItemActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@fa3560c, mPriority=0, mIsAnimationCallback=false}
+12-26 10:35:42.040  1086  1086 D MainContentCaptureSession: handleScheduleFlush(act:com.google.android.apps.nexuslauncher/com.android.launcher3.dragndrop.AddItemActivity [state=1 (WAITING_FOR_SERVER), disabled=false], reason=FORCE_FLUSH): not a timeout reason because mDirectServiceInterface is not ready yet
+12-26 10:35:42.051   521   540 I ActivityTaskManager: Displayed com.google.android.apps.nexuslauncher/com.android.launcher3.dragndrop.AddItemActivity for user 0: +477ms
+12-26 10:35:42.051   521   540 V WindowManager: Sent Transition #13 createdAt=12-26 10:35:41.568 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=10 displayId=0 isRunning=true baseIntent=Intent { act=android.content.pm.action.CONFIRM_PIN_APPWIDGET flg=0x10808000 cmp=com.google.android.apps.nexuslauncher/com.android.launcher3.dragndrop.AddItemActivity } baseActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.android.launcher3.dragndrop.AddItemActivity} topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.android.launcher3.dragndrop.AddItemActivity} origActivity=null realActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.android.launcher3.dragndrop.AddItemActivity} numActivities=1 lastActiveTime=372592 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{2ee5009 Task{b038b86 #10 type=standard A=10169:com.google.android.apps.nexuslauncher}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{bd1020e com.android.launcher3.dragndrop.AddItemActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+
+FOCUS   mCurrentFocus=Window{bca855e u0 com.google.android.apps.nexuslauncher/com.android.launcher3.dragndrop.AddItemActivity}
+
+shot 20_widget_dialog
+shot 21_widget_home
+shot 22_ringing_locked
