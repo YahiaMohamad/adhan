@@ -59,30 +59,18 @@ jobs:
 
       - run: flutter pub get
 
-      # On failure, the real error is copied into an annotation on the run page.
-      - name: Build APKs
+      # One file for every phone (64 and 32 bit). The build number is above
+      # anything the old per-CPU files had (up to 4000 + n), so it installs
+      # over them. On failure, the real error is copied into an annotation.
+      - name: Build APK
         run: |
           set -o pipefail
-          if ! flutter build apk --release --split-per-abi 2>&1 | tee build.log; then
+          N="$(grep '^version:' pubspec.yaml | sed -E 's/.*\+//')"
+          if ! flutter build apk --release --target-platform android-arm,android-arm64 --build-number="$((5000 + N))" 2>&1 | tee build.log; then
             grep -E -A25 "What went wrong|Error: |error: |e: " build.log | head -120 > errors.txt || true
             echo "::error title=Build failed::$(sed ':a;N;$!ba;s/%/%25/g;s/\r/%0D/g;s/\n/%0A/g' errors.txt)"
             exit 1
           fi
-
-      - name: Rename APKs
-        run: |
-          cd build/app/outputs/flutter-apk
-          V="$VERSION"
-          mv app-arm64-v8a-release.apk "adhan-$V-arm64.apk"
-          mv app-armeabi-v7a-release.apk "adhan-$V-arm32.apk"
-          mv app-x86_64-release.apk "adhan-$V-x86_64.apk"
-          sha256sum adhan-*.apk > SHA256SUMS.txt
-
-      # One file with a name that never changes, for the download link in the
-      # apps catalog. Covers both 64-bit and 32-bit phones.
-      - name: Fixed-name APK
-        run: |
-          flutter build apk --release --target-platform android-arm,android-arm64
           cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/miqat.apk
 
       - name: Remove signing files
@@ -94,15 +82,8 @@ jobs:
           tag_name: ${{ env.VERSION }}
           name: ميقات ${{ env.VERSION }}
           body: |
-            - صفحة «عن الناشر» وتطبيقاتنا التانية
-            - كلام التطبيق كله بالعامية
-            - تقدر تبعت رأيك أو مشكلتك من جوه التطبيق
-            - دخول اختياري بحساب جوجل
-            - ويدجت وإشعار الصلاة الجاية بيعرضوا المعاد الرسمي حتى لو ساعة الموبايل مش مظبوطة
-            - بعد العشا صف الفجر بيعرض معاد بكرة
+            - حل مشكلة «تم حظر التطبيق» وقت التثبيت: شيلنا إذن قراية الإشعارات
+            - ملف واحد لكل الموبايلات
 
-            حمّل adhan-${{ env.VERSION }}-arm64.apk، ده اللي بيشتغل على أي موبايل حديث. نسخة arm32 للموبايلات القديمة جدًا بس.
-          files: |
-            build/app/outputs/flutter-apk/adhan-*.apk
-            build/app/outputs/flutter-apk/miqat.apk
-            build/app/outputs/flutter-apk/SHA256SUMS.txt
+            حمّل miqat.apk
+          files: build/app/outputs/flutter-apk/miqat.apk

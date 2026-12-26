@@ -155,8 +155,6 @@ class MainActivity : FlutterActivity() {
                         runOnUiThread { result.success(n) }
                     }.start()
                 }
-                "listenerEnabled" -> result.success(AdhanListenerService.isEnabled(this))
-                "openListenerSettings" -> result.success(openListenerSettings())
                 "armBackup" -> {
                     Thread { BackupTrigger.arm(this) }.start()
                     result.success(true)
@@ -204,7 +202,6 @@ class MainActivity : FlutterActivity() {
                         ""
                     }
                 )
-                "deviceAbi" -> result.success(Build.SUPPORTED_ABIS.firstOrNull() ?: "")
                 "canInstallPackages" -> result.success(
                     Build.VERSION.SDK_INT < Build.VERSION_CODES.O || packageManager.canRequestPackageInstalls()
                 )
@@ -345,23 +342,6 @@ class MainActivity : FlutterActivity() {
         true
     } catch (e: Exception) {
         false
-    }
-
-    private fun openListenerSettings(): Boolean {
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                startActivity(
-                    Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
-                        .putExtra(
-                            Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
-                            ComponentName(this, AdhanListenerService::class.java).flattenToString()
-                        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                )
-                return true
-            }
-        } catch (e: Throwable) {
-        }
-        return openSettings(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
     }
 
     private fun openCleanWhitelist(): Boolean {

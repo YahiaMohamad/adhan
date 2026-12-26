@@ -83,8 +83,6 @@ class KeepAliveService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        // With the notification listener on, Android keeps the app alive by
-        // itself and the silent audio (which costs battery) is not needed.
         startSilence() // keeps phones that freeze background apps from missing the adhan
         tick.removeCallbacksAndMessages(null)
         tick.postDelayed({ update() }, 1000)

@@ -101,16 +101,12 @@ class UpdateService {
     return false;
   }
 
-  static String _assetSuffix(String abi) {
-    if (abi.startsWith('arm64')) return 'arm64';
-    if (abi.startsWith('armeabi')) return 'arm32';
-    if (abi.startsWith('x86_64')) return 'x86_64';
-    return 'arm64';
-  }
+  /// Every release carries this one file, for every phone.
+  static const _asset = 'miqat.apk';
 
   /// The newest release: from GitHub's API, or, if that is rate-limited, from
   /// the redirect of the "latest release" page (which has no such limit).
-  static Future<({String tag, String url, String? notes})> _latest(String suffix) async {
+  static Future<({String tag, String url, String? notes})> _latest() async {
     try {
       final r = await http.get(
         Uri.parse(_api),
@@ -121,11 +117,11 @@ class UpdateService {
       String? url;
       for (final a in (j['assets'] as List? ?? const [])) {
         final name = (a as Map)['name'] as String? ?? '';
-        if (name.endsWith('-$suffix.apk')) {
+        if (name == _asset) {
           url = a['browser_download_url'] as String?;
         }
       }
-      if (url == null) throw Exception('no apk for $suffix');
+      if (url == null) throw Exception('no apk');
       return (tag: (j['tag_name'] as String?) ?? '', url: url, notes: _notes(j['body'] as String?));
     } catch (_) {
       final client = http.Client();
@@ -137,7 +133,7 @@ class UpdateService {
         return (
           tag: tag,
           url: 'https://github.com/YahiaMohamad/adhan/releases/download/'
-              '$tag/adhan-$tag-$suffix.apk',
+              '$tag/$_asset',
           notes: null,
         );
       } finally {
@@ -166,8 +162,7 @@ class UpdateService {
     try {
       final local = _parse(await SystemChannel.appVersion());
       if (local == null) throw Exception('version');
-      final suffix = _assetSuffix(await SystemChannel.deviceAbi());
-      final latest = await _latest(suffix);
+      final latest = await _latest();
       final remote = _parse(latest.tag);
       if (remote == null) throw Exception('version');
 

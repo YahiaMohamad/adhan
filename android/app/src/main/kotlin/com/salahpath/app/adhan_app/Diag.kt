@@ -129,7 +129,6 @@ object Diag {
             head.append("الخلفية مقيّدة: ").append(if (act.isBackgroundRestricted) "أيوه!" else "لأ").append('\n')
         } catch (e: Exception) {
         }
-        head.append("قارئ الإشعارات: ").append(if (AdhanListenerService.isEnabled(c)) "مفعّل" else "مش مفعّل").append('\n')
         try {
             val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
             head.append("الإشعارات مسموحة: ").append(if (nm.areNotificationsEnabled()) "أيوه" else "لأ!").append('\n')

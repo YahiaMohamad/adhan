@@ -150,15 +150,6 @@ class SystemChannel {
     }
   }
 
-  /// The phone's main CPU type, e.g. 'arm64-v8a'.
-  static Future<String> deviceAbi() async {
-    try {
-      return await _ch.invokeMethod<String>('deviceAbi') ?? '';
-    } catch (_) {
-      return '';
-    }
-  }
-
   /// Whether Android lets this app install updates ("install unknown apps").
   static Future<bool> canInstallPackages() async {
     try {
@@ -240,9 +231,6 @@ class SystemChannel {
     } catch (_) {}
   }
 
-  /// Notification access: lets Android keep the app alive without any trick.
-  static Future<bool> listenerEnabled() => _bool('listenerEnabled');
-  static Future<bool> openListenerSettings() => _bool('openListenerSettings');
 
   /// The coming prayer times, for the next-prayer notification and widget.
   static Future<void> setSchedule(String json) async {
