@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/muadhin.dart';
+import '../services/account.dart';
 import '../services/alarm_service.dart';
 import '../services/permissions_service.dart';
 import '../services/settings_service.dart';
@@ -25,6 +26,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   PermissionSnapshot? _snap;
   bool _hasAudio = false;
   Muadhin? _muadhin;
+  bool _signingIn = false;
 
   @override
   void initState() {
@@ -76,6 +78,20 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     await _refresh();
   }
 
+  Future<void> _signIn() async {
+    setState(() => _signingIn = true);
+    final error = await Account.signIn();
+    if (!mounted) return;
+    setState(() => _signingIn = false);
+    if (error == null) {
+      await _finish();
+    } else {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(error)));
+    }
+  }
+
   Future<void> _finish() async {
     await SettingsService.setPermissionsChecked(true);
     await SystemChannel.allowAlarmsInDnd();
@@ -85,7 +101,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    const last = 3;
+    final last = Account.enabled ? 4 : 3;
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -99,6 +115,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                   _how(context),
                   _voice(context),
                   _perms(context),
+                  if (Account.enabled) _account(context),
                 ],
               ),
             ),
@@ -122,17 +139,22 @@ class _OnboardingScreenState extends State<OnboardingScreen>
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 14),
               child: Column(children: [
                 FilledButton(
-                  onPressed: _page == last ? _finish : _next,
+                  onPressed: _page == 4
+                      ? (_signingIn ? null : _signIn)
+                      : (_page == last ? _finish : _next),
                   child: Text(switch (_page) {
+                    4 => 'ادخل بحساب جوجل',
                     0 => 'يلا نبدأ',
                     1 => 'تمام',
                     2 => _hasAudio ? 'كمّل' : 'بعدين',
                     _ => (_snap?.notifications ?? false) &&
                             (_snap?.exactAlarms ?? false)
-                        ? 'ابدأ'
+                        ? (Account.enabled ? 'كمّل' : 'ابدأ')
                         : 'كمّل من غير ما أسمح',
                   }),
                 ),
+                if (_page == 4)
+                  TextButton(onPressed: _finish, child: const Text('تخطّي')),
               ]),
             ),
           ],
@@ -285,6 +307,16 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     );
   }
 
+  Widget _account(BuildContext context) {
+    return _frame(
+      context,
+      top: Icon(Icons.account_circle_rounded,
+          size: 84, color: Theme.of(context).colorScheme.primary),
+      title: 'تدخل بحسابك؟',
+      body: 'دي خطوة اختيارية. الأذان بيشتغل من غير حساب ومن غير نت.',
+    );
+  }
+
   Widget _perms(BuildContext context) {
     final g = PermissionsService.gateway;
     final s = _snap;
@@ -293,7 +325,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       top: Icon(Icons.notifications_active_rounded,
           size: 64, color: Theme.of(context).colorScheme.primary),
       title: 'آخر خطوة: الإذن',
-      body: 'محتاجين إذنين عشان الأذان ينطلق في ثانيته. الباقي بتلاقيه في «جاهزية الأذان» لما تحب.',
+      body: 'محتاجين إذنين عشان الأذان يشتغل في ثانيته. الباقي بتلاقيه في «جاهزية الأذان» لما تحب.',
       extra: Column(children: [
         _PermTile(
           icon: Icons.notifications_active_rounded,
@@ -305,7 +337,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
         _PermTile(
           icon: Icons.alarm_rounded,
           title: 'المنبهات الدقيقة',
-          body: 'عشان ينطلق في ثانيته من غير تأخير.',
+          body: 'عشان يشتغل في ثانيته من غير تأخير.',
           granted: s?.exactAlarms ?? false,
           onPressed: () => _ask(g.requestExactAlarms),
         ),

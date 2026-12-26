@@ -162,7 +162,7 @@ class _ReadinessScreenState extends State<ReadinessScreen>
             title: 'المنبهات الدقيقة',
             ok: s?.exactAlarms ?? false,
             okText: 'مسموحة',
-            body: 'عشان الأذان ينطلق في ثانيته من غير تأخير.',
+            body: 'عشان الأذان يشتغل في ثانيته من غير تأخير.',
             button: 'اسمح',
             onPressed: () => _ask(g.requestExactAlarms),
           ),

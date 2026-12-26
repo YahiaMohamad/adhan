@@ -46,7 +46,7 @@ class SystemChannel {
       if (call.method == 'previewEnded') _previewEnded.add(null);
       if (call.method == 'volumeKey') _volumeKey.add(null);
       if (call.method == 'installFailed') {
-        _installFailed.add((call.arguments as String?) ?? 'فشل التثبيت.');
+        _installFailed.add((call.arguments as String?) ?? 'التثبيت منفعش.');
       }
     });
   }
@@ -260,4 +260,40 @@ class SystemChannel {
   /// Asks Android to add the widget to the home screen. False when the
   /// launcher cannot do it from inside the app.
   static Future<bool> pinWidget() => _bool('pinWidget');
+
+  static Future<bool> appInstalled(String id) async {
+    try {
+      return await _ch.invokeMethod<bool>('appInstalled', id) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<void> openApp(String id) async {
+    try {
+      await _ch.invokeMethod('openApp', id);
+    } catch (_) {}
+  }
+
+  static Future<void> openUrl(String url) async {
+    try {
+      await _ch.invokeMethod('openUrl', url);
+    } catch (_) {}
+  }
+
+  static Future<Map<String, String>> googleSignIn(String clientId) async {
+    try {
+      return await _ch.invokeMapMethod<String, String>(
+              'googleSignIn', clientId) ??
+          {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  static Future<void> googleSignOut() async {
+    try {
+      await _ch.invokeMethod('googleSignOut');
+    } catch (_) {}
+  }
 }

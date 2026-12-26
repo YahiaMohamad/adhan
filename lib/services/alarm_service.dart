@@ -113,7 +113,7 @@ class AlarmService {
             id: id,
             dateTime: ringAt,
             audioPath: audio,
-            title: 'حان الآن موعد أذان $name',
+            title: 'أذان $name دلوقتي',
             body: 'أذّن الساعة ${PrayerCalculator.format(ringAt)}',
           ),
         );
@@ -139,7 +139,7 @@ class AlarmService {
         id: testId,
         dateTime: DateTime.now().add(Duration(seconds: seconds)),
         audioPath: audio,
-        title: 'اختبار الأذان',
+        title: 'تجربة الأذان',
         body: 'أذّن الساعة ${PrayerCalculator.format(DateTime.now().add(Duration(seconds: seconds)))}',
       ),
     );

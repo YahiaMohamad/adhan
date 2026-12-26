@@ -1,0 +1,32 @@
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'system_channel.dart';
+
+/// Optional Google sign-in. Nothing in the app depends on it: the adhan works
+/// without an account and without the net.
+class Account {
+  /// Web client id from the Firebase project. Empty hides sign-in everywhere,
+  /// so no button is ever shown that cannot work.
+  static const webClientId = '';
+
+  static bool get enabled =>
+      webClientId.isNotEmpty || const bool.fromEnvironment('SCREENS');
+
+  static Future<String?> email() async =>
+      (await SharedPreferences.getInstance()).getString('account_email');
+
+  /// Null on success, otherwise what to tell the user.
+  static Future<String?> signIn() async {
+    final r = await SystemChannel.googleSignIn(webClientId);
+    final email = r['email'];
+    if (email == null) return r['error'] ?? 'معرفناش ندخل. جرّب تاني.';
+    await (await SharedPreferences.getInstance())
+        .setString('account_email', email);
+    return null;
+  }
+
+  static Future<void> signOut() async {
+    await (await SharedPreferences.getInstance()).remove('account_email');
+    await SystemChannel.googleSignOut();
+  }
+}

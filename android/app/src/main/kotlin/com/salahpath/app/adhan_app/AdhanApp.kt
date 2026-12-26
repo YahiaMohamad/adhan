@@ -120,7 +120,7 @@ class AdhanApp : Application() {
             val time = java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(java.util.Date(at))
             val n = android.app.Notification.Builder(this, "adhan_missed")
                 .setSmallIcon(if (icon != 0) icon else applicationInfo.icon)
-                .setContentTitle("فات: " + title.replace("حان الآن موعد ", ""))
+                .setContentTitle("فات: " + title.replace(" دلوقتي", ""))
                 .setContentText("كان الساعة $time. الموبايل اتأخر في تشغيله فاتلغى.")
                 .setAutoCancel(true)
                 .build()

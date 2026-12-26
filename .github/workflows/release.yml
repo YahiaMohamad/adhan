@@ -78,6 +78,13 @@ jobs:
           mv app-x86_64-release.apk "adhan-$V-x86_64.apk"
           sha256sum adhan-*.apk > SHA256SUMS.txt
 
+      # One file with a name that never changes, for the download link in the
+      # apps catalog. Covers both 64-bit and 32-bit phones.
+      - name: Fixed-name APK
+        run: |
+          flutter build apk --release --target-platform android-arm,android-arm64
+          cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/miqat.apk
+
       - name: Remove signing files
         if: always()
         run: rm -f key.properties "$RUNNER_TEMP/release.jks"
@@ -87,11 +94,11 @@ jobs:
           tag_name: ${{ env.VERSION }}
           name: ميقات ${{ env.VERSION }}
           body: |
-            - إصلاح أذان الفجر مع المؤذن المصري
-            - شاشة إيقاف الأذان تظهر فوق أي شاشة
-            - آية الاسم في أول شاشة
+            - صفحة «عن الناشر» وتطبيقاتنا التانية
+            - كلام التطبيق كله بالعامية
 
             حمّل adhan-${{ env.VERSION }}-arm64.apk، ده اللي بيشتغل على أي موبايل حديث. نسخة arm32 للموبايلات القديمة جدًا بس.
           files: |
             build/app/outputs/flutter-apk/adhan-*.apk
+            build/app/outputs/flutter-apk/miqat.apk
             build/app/outputs/flutter-apk/SHA256SUMS.txt

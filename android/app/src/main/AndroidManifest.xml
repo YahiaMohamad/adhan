@@ -22,6 +22,11 @@
     <package android:name="com.transsion.phonemanager"/>
     <package android:name="com.miui.securitycenter"/>
     <package android:name="com.huawei.systemmanager"/>
+    <!-- Our other apps, so their cards can say «افتح». -->
+    <package android:name="com.tathbeet.app"/>
+    <package android:name="com.mashhood.app"/>
+    <package android:name="com.salahpath.app.azkar"/>
+    <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent>
   </queries>
   <application
       android:label="ميقات"

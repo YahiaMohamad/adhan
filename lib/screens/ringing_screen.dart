@@ -84,7 +84,7 @@ class _RingingScreenState extends State<RingingScreen> {
                 const BrandMark(size: 150, tile: false),
                 const SizedBox(height: 24),
                 Text(
-                  name.isEmpty ? 'تجربة الأذان' : 'حان وقت صلاة $name',
+                  name.isEmpty ? 'تجربة الأذان' : 'دلوقتي أذان $name',
                   textAlign: TextAlign.center,
                   style: text.headlineMedium?.copyWith(
                       fontWeight: FontWeight.w700, color: Colors.white),

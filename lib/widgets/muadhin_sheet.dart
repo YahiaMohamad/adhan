@@ -74,7 +74,7 @@ class _MuadhinSheetState extends State<MuadhinSheet> {
       });
       if (mounted) setState(() => _downloaded[m.id] = true);
     } catch (_) {
-      if (mounted) _snack('فشل تحميل ${m.nameArabic}. تأكد من الإنترنت وحاول تاني.');
+      if (mounted) _snack('معرفناش ننزّل ${m.nameArabic}. اتأكد من النت وجرّب تاني.');
     } finally {
       if (mounted) setState(() => _progress.remove(m.id));
     }
@@ -96,7 +96,7 @@ class _MuadhinSheetState extends State<MuadhinSheet> {
     if (!mounted) return;
     if (!ok) {
       setState(() => _playingKey = null);
-      _snack('تعذر تشغيل معاينة: ${m.nameArabic}');
+      _snack('معرفناش نشغّل معاينة ${m.nameArabic}');
     }
   }
 
@@ -140,7 +140,7 @@ class _MuadhinSheetState extends State<MuadhinSheet> {
             Text('المؤذن', style: text.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
             const SizedBox(height: 4),
             Text(
-              'كل مؤذن ليه أذان فجر لوحده فيه «الصلاة خير من النوم». نزّله مرة واحدة، وبعدها يشتغل من غير إنترنت. المعاينة بتشتغل بصوت المنبه، يعني نفس الصوت اللي الأذان هيطلع بيه.',
+              'كل مؤذن ليه أذان فجر لوحده فيه «الصلاة خير من النوم». نزّله مرة واحدة، وبعدها يشتغل من غير نت. المعاينة بتشتغل بصوت المنبه، يعني نفس الصوت اللي الأذان هيطلع بيه.',
               style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant, height: 1.5),
             ),
             const SizedBox(height: 12),
@@ -167,7 +167,7 @@ class _MuadhinSheetState extends State<MuadhinSheet> {
                     status = Icon(Icons.download_done_rounded, color: scheme.primary);
                   } else {
                     status = IconButton(
-                      tooltip: 'تنزيل',
+                      tooltip: 'نزّل',
                       onPressed: () => _download(m),
                       icon: const Icon(Icons.download_rounded),
                     );

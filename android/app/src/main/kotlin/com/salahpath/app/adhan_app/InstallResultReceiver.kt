@@ -38,7 +38,7 @@ class InstallResultReceiver : BroadcastReceiver() {
                     "التحديث مينفعش يتركّب فوق النسخة الحالية. امسح التطبيق ونزّله من أول وجديد."
                 )
             else -> MainActivity.reportInstallFailure(
-                intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "فشل التثبيت."
+                intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "التثبيت منفعش."
             )
         }
     }

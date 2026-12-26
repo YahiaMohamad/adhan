@@ -113,7 +113,9 @@ def home():
     launch()
     time.sleep(3)
     shot('09_permissions_done')
-    tap('ابدأ', wait=8)
+    tap('كمّل', wait=3)
+    shot('09b_account')
+    tap('تخطّي', wait=8)
     shot('10_home_update_banner', 6)
     tap('حدّث', wait=1) if False else None
     b = find('نسخة جديدة')
@@ -135,6 +137,21 @@ def settings():
     shot('15_settings_more')
     scroll(-1200)
     scroll(-1200)
+
+
+def publisher():
+    for _ in range(5):
+        if find('عن الناشر'):
+            break
+        scroll(700)
+    shot('15b_settings_app')
+    tap('عن الناشر', wait=8)
+    shot('15c_publisher', 4)
+    scroll()
+    shot('15d_publisher_more')
+    back()
+    for _ in range(3):
+        scroll(-1500)
 
 
 def readiness():
@@ -211,14 +228,14 @@ if os.environ.get('ONLY') == 'widget':
         grant()
         launch()
         time.sleep(10)
-        for label in ['يلا نبدأ', 'تمام', 'بعدين', 'ابدأ']:
+        for label in ['يلا نبدأ', 'تمام', 'بعدين', 'كمّل', 'تخطّي']:
             tap(label, wait=3)
         time.sleep(8)
         widget()
     step('widget', widget_only)
     sys.exit(0)
 
-for name, fn in [('onboarding', onboarding), ('home', home), ('settings', settings),
+for name, fn in [('onboarding', onboarding), ('home', home), ('settings', settings), ('publisher', publisher),
                  ('readiness', readiness), ('ringing', ringing),
                  ('notification', notification), ('widget', widget),
                  ('lockscreen', lockscreen)]:

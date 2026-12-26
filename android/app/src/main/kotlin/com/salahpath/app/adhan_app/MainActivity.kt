@@ -89,6 +89,27 @@ class MainActivity : FlutterActivity() {
                     result.success(true)
                 }
                 "pinWidget" -> result.success(pinWidget())
+                "appInstalled" -> result.success(
+                    packageManager.getLaunchIntentForPackage(call.arguments as String) != null
+                )
+                "openApp" -> {
+                    packageManager.getLaunchIntentForPackage(call.arguments as String)?.let { startActivity(it) }
+                    result.success(true)
+                }
+                "openUrl" -> {
+                    val url = call.arguments as String
+                    result.success(url.startsWith("https://") && try {
+                        startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+                        true
+                    } catch (e: Exception) {
+                        false
+                    })
+                }
+                "googleSignIn" -> GoogleAccount.signIn(this, call.arguments as? String ?: "", result)
+                "googleSignOut" -> {
+                    GoogleAccount.signOut(this)
+                    result.success(true)
+                }
                 "keepAliveOn" -> result.success(KeepAliveService.isEnabled(this))
                 "setKeepAlive" -> {
                     KeepAliveService.setEnabled(this, (call.arguments as? Boolean) == true)

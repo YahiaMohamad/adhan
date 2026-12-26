@@ -182,7 +182,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     ?.copyWith(color: scheme.onSurfaceVariant, height: 1.5)),
           ),
         Text(
-          'المواقيت بتتحسب على الجهاز بتوقيت القاهرة، من غير إنترنت.',
+          'المواقيت بتتحسب على الجهاز بتوقيت القاهرة، من غير نت.',
           textAlign: TextAlign.center,
           style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
         ),
@@ -289,7 +289,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   color: hasAdhan ? fg : scheme.onSurfaceVariant)),
           if (hasAdhan)
             IconButton(
-              tooltip: on ? 'الأذان مفعّل' : 'الأذان مقفول',
+              tooltip: on ? 'الأذان شغال' : 'الأذان مقفول',
               onPressed: () => _toggle(entry.key),
               icon: Icon(
                 on ? Icons.notifications_active_rounded : Icons.notifications_off_outlined,

@@ -47,8 +47,14 @@ jobs:
             adb shell settings put system time_12_24 12
             adb shell settings put global hide_error_dialogs 1
             sleep 60
+            # A tidy status bar, so the shots can go into the apps catalog.
+            adb shell settings put global sysui_demo_allowed 1
+            adb shell am broadcast -a com.android.systemui.demo -e command enter
+            adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 0941
+            adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false
+            adb shell am broadcast -a com.android.systemui.demo -e command battery -e level 100 -e plugged false
             adb install build/app/outputs/flutter-apk/app-release.apk
-            mkdir -p shots && ONLY=widget python3 tool/screens/drive.py 2>&1 | tee shots/log.txt
+            mkdir -p shots && python3 tool/screens/drive.py 2>&1 | tee shots/log.txt
       - name: Publish screenshots to their own branch
         if: always()
         run: |

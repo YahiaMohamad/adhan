@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../models/muadhin.dart';
+import '../services/account.dart';
 import '../services/alarm_service.dart';
 import '../services/download_service.dart';
 import '../services/format.dart';
@@ -13,6 +14,7 @@ import '../widgets/alarm_volume_bar.dart';
 import '../widgets/muadhin_sheet.dart';
 import '../widgets/update_widgets.dart';
 import 'diag_screen.dart';
+import 'publisher_screen.dart';
 import 'readiness_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -38,6 +40,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String? _previewing;
   String _version = '';
   bool _nextNotif = true;
+  String? _email;
 
   @override
   void initState() {
@@ -47,6 +50,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     });
     SystemChannel.nextNotifOn().then((v) {
       if (mounted) setState(() => _nextNotif = v);
+    });
+    Account.email().then((v) {
+      if (mounted) setState(() => _email = v);
     });
     AlarmService.changes.addListener(_reload);
     _endedSub = SystemChannel.onPreviewEnded.listen((_) {
@@ -80,7 +86,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (!mounted) return;
     if (!ok) {
       setState(() => _previewing = null);
-      _snack('تعذر تشغيل المعاينة. لازم المؤذن يكون متحمّل أو يكون فيه نت.');
+      _snack('المعاينة مش راضية تشتغل. لازم المؤذن يكون متحمّل أو يكون فيه نت.');
     }
   }
 
@@ -111,6 +117,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _snack(ok
         ? 'الأذان هيشتغل بعد ١٠ ثواني. اقفل الشاشة وجرّب.'
         : 'اختار المؤذن الأول.');
+  }
+
+  Future<void> _toggleAccount() async {
+    if (_email != null) {
+      await Account.signOut();
+    } else {
+      final error = await Account.signIn();
+      if (error != null && mounted) _snack(error);
+    }
+    final email = await Account.email();
+    if (mounted) setState(() => _email = email);
   }
 
   Future<void> _addWidget() async {
@@ -261,6 +278,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
         const SizedBox(height: 18),
         const _SectionLabel('التطبيق'),
         Card(child: UpdateTile(currentVersion: _version)),
+        if (Account.enabled) ...[
+          const SizedBox(height: 10),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.account_circle_outlined),
+              title: Text(_email == null ? 'ادخل بحساب جوجل' : 'اخرج من الحساب'),
+              subtitle: Text(_email ?? 'اختياري، الأذان شغال من غيره'),
+              onTap: _toggleAccount,
+            ),
+          ),
+        ],
+        const SizedBox(height: 10),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.info_outline_rounded),
+            title: const Text('عن الناشر'),
+            subtitle: const Text('احنا مين، وتطبيقاتنا التانية'),
+            trailing: const Icon(Icons.chevron_left_rounded),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => const PublisherScreen())),
+          ),
+        ),
         const SizedBox(height: 10),
         Card(
           child: ListTile(

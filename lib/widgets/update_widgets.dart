@@ -31,7 +31,7 @@ class UpdateTile extends StatelessWidget {
             trailing = const _Spinner();
             onTap = null;
           case UpdatePhase.upToDate:
-            subtitle = 'أنت على آخر نسخة ($cur)';
+            subtitle = 'انت على آخر نسخة ($cur)';
             trailing = Icon(Icons.check_circle_rounded, color: scheme.primary);
           case UpdatePhase.available:
           case UpdatePhase.needsPermission:
@@ -148,7 +148,7 @@ class UpdateBanner extends StatelessWidget {
                           UpdateService.postponed.value = s.version,
                       style: TextButton.styleFrom(
                           foregroundColor: scheme.onSecondaryContainer),
-                      child: const Text('لاحقًا'),
+                      child: const Text('بعدين'),
                     ),
                     FilledButton(
                       style: FilledButton.styleFrom(
@@ -232,7 +232,7 @@ class _UpdateSheet extends StatelessWidget {
                   UpdateService.postponed.value = s.version;
                   Navigator.pop(context);
                 },
-                child: const Text('لاحقًا'),
+                child: const Text('بعدين'),
               ),
             ]);
           case UpdatePhase.needsPermission:
@@ -241,7 +241,7 @@ class _UpdateSheet extends StatelessWidget {
                 'أندرويد بيطلب إذن تثبيت التحديثات مرة واحدة. فعّل «السماح» لميقات في الشاشة اللي هتفتح وارجع، وهنكمّل لوحدنا.';
             buttons.add(FilledButton(
                 onPressed: UpdateService.install,
-                child: const Text('فتح الإعدادات')));
+                child: const Text('افتح الإعدادات')));
           case UpdatePhase.downloading:
             title = 'بينزّل النسخة الجديدة';
             body = '${arDigits((s.progress * 100).round())}٪';
@@ -261,7 +261,7 @@ class _UpdateSheet extends StatelessWidget {
                 onPressed: () => UpdateService.check(manual: true),
                 child: const Text('جرّب تاني')));
           default:
-            title = 'أنت على آخر نسخة';
+            title = 'انت على آخر نسخة';
             buttons.add(FilledButton(
                 onPressed: () => Navigator.pop(context),
                 child: const Text('تمام')));
