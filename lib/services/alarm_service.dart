@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import '../models/muadhin.dart';
 import 'system_channel.dart';
 import 'download_service.dart';
+import 'next_prayer_sync.dart';
 import 'prayer_calculator.dart';
 import 'settings_service.dart';
 import 'time_service.dart';
@@ -46,6 +47,7 @@ class AlarmService {
     } finally {
       _busy = false;
       SystemChannel.armBackup();
+      NextPrayerSync.push();
       changes.value++;
     }
   }

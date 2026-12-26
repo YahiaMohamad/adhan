@@ -242,4 +242,22 @@ class SystemChannel {
   /// Notification access: lets Android keep the app alive without any trick.
   static Future<bool> listenerEnabled() => _bool('listenerEnabled');
   static Future<bool> openListenerSettings() => _bool('openListenerSettings');
+
+  /// The coming prayer times, for the next-prayer notification and widget.
+  static Future<void> setSchedule(String json) async {
+    try {
+      await _ch.invokeMethod('setSchedule', json);
+    } catch (_) {}
+  }
+
+  static Future<bool> nextNotifOn() => _bool('nextNotifOn', true);
+  static Future<void> setNextNotif(bool on) async {
+    try {
+      await _ch.invokeMethod('setNextNotif', on);
+    } catch (_) {}
+  }
+
+  /// Asks Android to add the widget to the home screen. False when the
+  /// launcher cannot do it from inside the app.
+  static Future<bool> pinWidget() => _bool('pinWidget');
 }

@@ -77,6 +77,18 @@ class MainActivity : FlutterActivity() {
                 "openBatteryList" -> result.success(
                     openSettings(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
                 )
+                "setSchedule" -> {
+                    NextPrayer.save(this, call.arguments as? String ?: "[]")
+                    NextPrayer.refresh(this)
+                    result.success(true)
+                }
+                "nextNotifOn" -> result.success(NextPrayer.notifOn(this))
+                "setNextNotif" -> {
+                    NextPrayer.setNotifOn(this, (call.arguments as? Boolean) == true)
+                    NextPrayer.refresh(this)
+                    result.success(true)
+                }
+                "pinWidget" -> result.success(pinWidget())
                 "keepAliveOn" -> result.success(KeepAliveService.isEnabled(this))
                 "setKeepAlive" -> {
                     KeepAliveService.setEnabled(this, (call.arguments as? Boolean) == true)
@@ -440,6 +452,20 @@ class MainActivity : FlutterActivity() {
                 nm.notificationPolicy = updated
             }
             true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    /** Asks Android to put the widget on the home screen (one confirmation tap). */
+    private fun pinWidget(): Boolean {
+        return try {
+            val mgr = android.appwidget.AppWidgetManager.getInstance(this)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && mgr.isRequestPinAppWidgetSupported) {
+                mgr.requestPinAppWidget(ComponentName(this, NextPrayerWidget::class.java), null, null)
+            } else {
+                false
+            }
         } catch (e: Exception) {
             false
         }

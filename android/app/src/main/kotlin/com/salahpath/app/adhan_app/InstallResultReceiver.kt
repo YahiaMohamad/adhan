@@ -35,7 +35,7 @@ class InstallResultReceiver : BroadcastReceiver() {
             PackageInstaller.STATUS_FAILURE_CONFLICT,
             PackageInstaller.STATUS_FAILURE_INCOMPATIBLE ->
                 MainActivity.reportInstallFailure(
-                    "الموبايل رفض التحديث لأن توقيعه مش نفس توقيع النسخة المركّبة. لازم تمسح التطبيق وتنزّله من الأول."
+                    "التحديث مينفعش يتركّب فوق النسخة الحالية. امسح التطبيق ونزّله من أول وجديد."
                 )
             else -> MainActivity.reportInstallFailure(
                 intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "فشل التثبيت."

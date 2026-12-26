@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:alarm/alarm.dart';
 import 'package:flutter/material.dart';
 
-import 'screens/permissions_screen.dart';
+import 'screens/onboarding_screen.dart';
 import 'screens/ringing_screen.dart';
 import 'screens/root_screen.dart';
 import 'services/alarm_service.dart';
@@ -12,6 +12,7 @@ import 'services/system_channel.dart';
 import 'services/time_service.dart';
 import 'services/update_service.dart';
 import 'theme/app_theme.dart';
+import 'widgets/brand.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -135,18 +136,32 @@ class _AdhanAppState extends State<AdhanApp> with WidgetsBindingObserver {
     }
     final checked = _permissionsChecked;
     if (checked == null) {
-      return const Scaffold(
-        backgroundColor: Color(0xFF2F6B52),
-        body: Center(
-            child: Icon(Icons.nightlight_round, color: Colors.white, size: 72)),
+      return Scaffold(
+        body: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Brand.green, Brand.deep],
+            ),
+          ),
+          child: Stack(
+            children: [
+              const Center(child: BrandMark(size: 150, tile: false)),
+              Align(
+                alignment: const Alignment(0, 0.32),
+                child: Text(Brand.name, style: brandStyle(52, Brand.cream)),
+              ),
+            ],
+          ),
+        ),
       );
     }
     if (!checked) {
-      return PermissionsScreen(
-        firstRun: true,
-        onFinished: (granted) {
+      return OnboardingScreen(
+        onFinished: () {
           setState(() => _permissionsChecked = true);
-          if (granted) _arm(full: true);
+          _arm(full: true);
         },
       );
     }
@@ -156,7 +171,7 @@ class _AdhanAppState extends State<AdhanApp> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'أذان',
+      title: 'ميقات',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,

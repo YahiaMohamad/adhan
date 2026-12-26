@@ -25,6 +25,7 @@ class UpdateState {
     this.version,
     this.progress = 0,
     this.message,
+    this.notes,
   });
 
   final UpdatePhase phase;
@@ -33,6 +34,9 @@ class UpdateState {
   final String? version;
   final double progress; // 0..1 while downloading
   final String? message;
+
+  /// A few lines about what is new, when the release has them.
+  final String? notes;
 
   /// A check or an update is in progress.
   bool get busy =>
@@ -68,6 +72,21 @@ class UpdateService {
     });
   }
 
+  /// Up to four plain lines from the release text.
+  static String? _notes(String? body) {
+    if (body == null) return null;
+    final lines = body
+        .split('\n')
+        .map((l) => l.replaceAll(RegExp(r'^[\s#*>\-•]+'), '').replaceAll('**', '').trim())
+        .where((l) => l.isNotEmpty && !l.startsWith('http') && !l.toLowerCase().contains('sha256'))
+        .take(4)
+        .toList();
+    return lines.isEmpty ? null : lines.join('\n');
+  }
+
+  /// The version the user chose to update later (this launch only).
+  static final ValueNotifier<String?> postponed = ValueNotifier(null);
+
   /// '1.10.2' -> [1, 10, 2]; anything unreadable -> null.
   static List<int>? _parse(String v) {
     final m = RegExp(r'(\d+)\.(\d+)\.(\d+)').firstMatch(v);
@@ -91,7 +110,7 @@ class UpdateService {
 
   /// The newest release: from GitHub's API, or, if that is rate-limited, from
   /// the redirect of the "latest release" page (which has no such limit).
-  static Future<({String tag, String url})> _latest(String suffix) async {
+  static Future<({String tag, String url, String? notes})> _latest(String suffix) async {
     try {
       final r = await http.get(
         Uri.parse(_api),
@@ -107,7 +126,7 @@ class UpdateService {
         }
       }
       if (url == null) throw Exception('no apk for $suffix');
-      return (tag: (j['tag_name'] as String?) ?? '', url: url);
+      return (tag: (j['tag_name'] as String?) ?? '', url: url, notes: _notes(j['body'] as String?));
     } catch (_) {
       final client = http.Client();
       try {
@@ -119,6 +138,7 @@ class UpdateService {
           tag: tag,
           url: 'https://github.com/YahiaMohamad/adhan/releases/download/'
               '$tag/adhan-$tag-$suffix.apk',
+          notes: null,
         );
       } finally {
         client.close();
@@ -160,12 +180,13 @@ class UpdateService {
       }
 
       _apkUrl = latest.url;
-      state.value = UpdateState(UpdatePhase.available, version: remote.join('.'));
+      state.value = UpdateState(UpdatePhase.available,
+          version: remote.join('.'), notes: latest.notes);
     } catch (_) {
       // A quiet check never bothers the user; a manual one explains.
       state.value = manual
           ? const UpdateState(UpdatePhase.failed,
-              message: 'مقدرتش أوصل لـ GitHub. اتأكد من النت وجرّب تاني.')
+              message: 'مقدرتش أدوّر على تحديث. اتأكد من النت وجرّب تاني.')
           : before;
     }
   }

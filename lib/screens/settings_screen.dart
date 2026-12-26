@@ -1,21 +1,19 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../models/muadhin.dart';
 import '../services/alarm_service.dart';
 import '../services/download_service.dart';
+import '../services/format.dart';
 import '../services/settings_service.dart';
 import '../services/system_channel.dart';
 import '../services/time_service.dart';
 import '../widgets/alarm_volume_bar.dart';
 import '../widgets/muadhin_sheet.dart';
-import '../widgets/schedule_info.dart';
 import '../widgets/update_widgets.dart';
-import 'permissions_screen.dart';
 import 'diag_screen.dart';
-import 'stay_alive_screen.dart';
+import 'readiness_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
@@ -39,12 +37,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// 'normal' or 'fajr' while a preview is playing, else null.
   String? _previewing;
   String _version = '';
+  bool _nextNotif = true;
 
   @override
   void initState() {
     super.initState();
     SystemChannel.appVersion().then((v) {
       if (mounted) setState(() => _version = v);
+    });
+    SystemChannel.nextNotifOn().then((v) {
+      if (mounted) setState(() => _nextNotif = v);
     });
     AlarmService.changes.addListener(_reload);
     _endedSub = SystemChannel.onPreviewEnded.listen((_) {
@@ -107,8 +109,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final ok = await AlarmService.scheduleTestAdhan(seconds: 10);
     if (!mounted) return;
     _snack(ok
-        ? 'الأذان هيشتغل بعد 10 ثواني. اقفل الشاشة وجرّب.'
-        : 'لازم تحمّل صوت المؤذن الأول من فوق.');
+        ? 'الأذان هيشتغل بعد ١٠ ثواني. اقفل الشاشة وجرّب.'
+        : 'اختار المؤذن الأول.');
+  }
+
+  Future<void> _addWidget() async {
+    final ok = await SystemChannel.pinWidget();
+    if (!ok && mounted) {
+      _snack('اضغط مطوّل على الشاشة الرئيسية، واختار «الويدجت»، وبعدها «ميقات».');
+    }
   }
 
   Future<void> _sync() async {
@@ -125,7 +134,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String _syncSubtitle() {
     final last = TimeService.lastSync;
     if (last == null) return 'لسه متظبطتش من النت';
-    return 'آخر مرة: ${DateFormat('d/M  HH:mm').format(last)}';
+    return 'آخر مرة: ${arDigits('${last.day}/${last.month}')}، ${clock12(last)}';
   }
 
   @override
@@ -140,23 +149,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
       children: [
         Text('الإعدادات',
             style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
-        const SizedBox(height: 18),
-        const _SectionLabel('المظهر'),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: SegmentedButton<ThemeMode>(
-              showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: ThemeMode.light, label: Text('فاتح')),
-                ButtonSegment(value: ThemeMode.dark, label: Text('داكن')),
-                ButtonSegment(value: ThemeMode.system, label: Text('النظام')),
-              ],
-              selected: {widget.themeMode},
-              onSelectionChanged: (s) => widget.onThemeModeChanged(s.first),
-            ),
-          ),
-        ),
         const SizedBox(height: 18),
         const _SectionLabel('الأذان'),
         Card(
@@ -192,7 +184,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ListTile(
               leading: const Icon(Icons.play_circle_outline_rounded),
               title: const Text('جرّب الأذان'),
-              subtitle: const Text('بعد 10 ثواني'),
+              subtitle: const Text('بعد ١٠ ثواني'),
               onTap: _test,
             ),
           ]),
@@ -200,27 +192,55 @@ class _SettingsScreenState extends State<SettingsScreen> {
         const SizedBox(height: 10),
         AlarmVolumeBar(active: _previewing != null),
         const SizedBox(height: 10),
-        const Card(child: ScheduleInfo()),
-        const SizedBox(height: 10),
         Card(
           child: ListTile(
-            leading: const Icon(Icons.shield_moon_rounded),
-            title: const Text('خلّي الأذان ميتقفلش'),
-            subtitle: const Text('بطارية وتشغيل تلقائي وقفل التطبيق، بضغطة لكل واحد'),
+            leading: const Icon(Icons.verified_user_outlined),
+            title: const Text('جاهزية الأذان'),
+            subtitle: const Text('اتأكد إن الموبايل مش هيمنع الأذان، وجرّبه'),
             trailing: const Icon(Icons.chevron_left_rounded),
             onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const StayAliveScreen())),
+                MaterialPageRoute<void>(builder: (_) => const ReadinessScreen())),
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 18),
+        const _SectionLabel('على شاشة موبايلك'),
         Card(
-          child: ListTile(
-            leading: const Icon(Icons.receipt_long_rounded),
-            title: const Text('سجل الأذان'),
-            subtitle: const Text('بيوضح التطبيق اتقفل ليه وامتى الأذان رن'),
-            trailing: const Icon(Icons.chevron_left_rounded),
-            onTap: () => Navigator.of(context)
-                .push(MaterialPageRoute(builder: (_) => const DiagScreen())),
+          child: Column(children: [
+            SwitchListTile(
+              secondary: const Icon(Icons.timer_outlined),
+              value: _nextNotif,
+              title: const Text('إشعار الصلاة الجاية'),
+              subtitle: const Text('إشعار هادي ثابت فيه المتبقي على الصلاة'),
+              onChanged: (v) async {
+                setState(() => _nextNotif = v);
+                await SystemChannel.setNextNotif(v);
+              },
+            ),
+            divider,
+            ListTile(
+              leading: const Icon(Icons.widgets_outlined),
+              title: const Text('ضيف ويدجت ميقات'),
+              subtitle: const Text('الصلاة الجاية ومواقيت اليوم جنب تطبيقاتك'),
+              trailing: const Icon(Icons.add_rounded),
+              onTap: _addWidget,
+            ),
+          ]),
+        ),
+        const SizedBox(height: 18),
+        const _SectionLabel('المظهر'),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: SegmentedButton<ThemeMode>(
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(value: ThemeMode.light, label: Text('فاتح')),
+                ButtonSegment(value: ThemeMode.dark, label: Text('داكن')),
+                ButtonSegment(value: ThemeMode.system, label: Text('النظام')),
+              ],
+              selected: {widget.themeMode},
+              onSelectionChanged: (s) => widget.onThemeModeChanged(s.first),
+            ),
           ),
         ),
         const SizedBox(height: 18),
@@ -241,27 +261,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
         const SizedBox(height: 18),
         const _SectionLabel('التطبيق'),
         Card(child: UpdateTile(currentVersion: _version)),
-        const SizedBox(height: 18),
-        const _SectionLabel('الأذونات'),
+        const SizedBox(height: 10),
         Card(
           child: ListTile(
-            leading: const Icon(Icons.verified_user_outlined),
-            title: const Text('أذونات الأذان'),
-            subtitle: const Text('الإشعارات، المنبهات، الخلفية، عدم الإزعاج، الشاشة'),
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-              builder: (route) => PermissionsScreen(
-                firstRun: false,
-                onFinished: (_) {
-                  Navigator.pop(route);
-                  AlarmService.scheduleDailyPrayers();
-                },
-              ),
-            )),
+            leading: const Icon(Icons.support_agent_rounded),
+            title: const Text('الإبلاغ عن مشكلة'),
+            subtitle: const Text('تقرير تنسخه وتبعته لو الأذان فاتك'),
+            trailing: const Icon(Icons.chevron_left_rounded),
+            onTap: () => Navigator.of(context)
+                .push(MaterialPageRoute<void>(builder: (_) => const DiagScreen())),
           ),
         ),
         const SizedBox(height: 26),
-        Text('أذان · الإصدار $_version',
+        Text('ميقات · الإصدار ${arDigits(_version)}',
             textAlign: TextAlign.center,
             style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
       ],

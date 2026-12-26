@@ -29,18 +29,21 @@ class _DiagScreenState extends State<DiagScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('سجل الأذان')),
+      appBar: AppBar(title: const Text('الإبلاغ عن مشكلة')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
+        const Text('التقرير ده بيوضّح الأذان رنّ امتى وإيه اللي ممكن يكون منعه.',
+            style: TextStyle(height: 1.6)),
+        const SizedBox(height: 12),
         SelectableText(_text, style: const TextStyle(height: 1.7, fontSize: 13)),
         const SizedBox(height: 16),
         FilledButton.icon(
           icon: const Icon(Icons.copy_rounded),
-          label: const Text('انسخ السجل'),
+          label: const Text('انسخ التقرير'),
           onPressed: () async {
             await Clipboard.setData(ClipboardData(text: _text));
             if (context.mounted) {
               ScaffoldMessenger.of(context)
-                  .showSnackBar(const SnackBar(content: Text('اتنسخ. ابعته لي.')));
+                  .showSnackBar(const SnackBar(content: Text('اتنسخ. ابعته للي بعتلك التطبيق.')));
             }
           },
         ),
@@ -49,7 +52,7 @@ class _DiagScreenState extends State<DiagScreen> {
               await SystemChannel.diagClear();
               _load();
             },
-            child: const Text('امسح السجل')),
+            child: const Text('امسح التقرير')),
       ]),
     );
   }

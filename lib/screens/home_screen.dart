@@ -1,15 +1,20 @@
 import 'dart:async';
-import 'dart:ui' show FontFeature;
 
 import 'package:flutter/material.dart';
 
 import '../services/alarm_service.dart';
+import '../services/format.dart';
+import '../services/permissions_service.dart';
 import '../services/prayer_calculator.dart';
 import '../services/settings_service.dart';
 import '../services/system_channel.dart';
 import '../services/time_service.dart';
+import '../services/update_service.dart';
+import '../theme/app_theme.dart';
+import '../widgets/brand.dart';
+import '../widgets/muadhin_sheet.dart';
 import '../widgets/update_widgets.dart';
-import 'stay_alive_screen.dart';
+import 'readiness_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.onOpenSettings});
@@ -24,26 +29,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Map<String, bool> _enabled = const {};
   bool _hasAudio = true;
   bool _alarmSilent = false;
-  bool _stayDone = true;
-  bool _listenerOn = true;
+  bool _permIssue = false;
   Timer? _timer;
-
-  static const _tabular = [FontFeature.tabularFigures()];
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      setState(() => _data = PrayerCalculator.today());
+    _timer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (mounted) setState(() => _data = PrayerCalculator.today());
     });
     AlarmService.changes.addListener(_reload);
-    stayAliveDone().then((d) {
-      if (mounted) setState(() => _stayDone = d);
-    });
-    SystemChannel.listenerEnabled().then((l) {
-      if (mounted) setState(() => _listenerOn = l);
-    });
     _reload();
   }
 
@@ -51,23 +47,23 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final enabled = await SettingsService.getAdhanEnabled();
     final hasAudio = await AlarmService.hasAnyAdhanAudio();
     final volume = await SystemChannel.alarmVolume();
+    final snap = await PermissionsService.snapshot();
     if (!mounted) return;
     setState(() {
       _enabled = enabled;
       _hasAudio = hasAudio;
       _alarmSilent = volume != null && volume <= 0;
+      _permIssue = !(snap.notifications &&
+          snap.exactAlarms &&
+          snap.fullScreen &&
+          snap.battery);
+      _data = PrayerCalculator.today();
     });
   }
 
-  // The alarm volume can be changed outside the app.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
-      _reload();
-      SystemChannel.listenerEnabled().then((l) {
-        if (mounted) setState(() => _listenerOn = l);
-      });
-    }
+    if (state == AppLifecycleState.resumed) _reload();
   }
 
   @override
@@ -85,25 +81,67 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     await AlarmService.scheduleDailyPrayers();
   }
 
-  String _minutes(int m) {
-    if (m == 1) return 'دقيقة';
-    if (m == 2) return 'دقيقتين';
-    if (m <= 10) return '$m دقايق';
-    return '$m دقيقة';
+  Future<void> _pickVoice() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => const MuadhinSheet(),
+    );
+    await AlarmService.scheduleDailyPrayers();
+    _reload();
   }
 
-  /// One line about the phone's clock, or null when there is nothing to say.
+  Future<void> _openReadiness() async {
+    await Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const ReadinessScreen()));
+    _reload();
+  }
+
+  /// One short note about the phone's clock, or null when there is nothing to say.
   String? _clockNote() {
-    if (!TimeService.everSynced) {
-      return 'لسه مظبطناش الساعة من النت، فالمواقيت ماشية على ساعة الموبايل.';
-    }
+    if (!TimeService.everSynced) return null;
     final secs = TimeService.offset.inSeconds;
-    if (secs.abs() < 30) return null;
+    if (secs.abs() < 60) return null;
     final dir = secs > 0 ? 'مقدّمة' : 'متأخرة';
-    final amount = secs.abs() < 60
-        ? '${secs.abs()} ثانية'
-        : _minutes((secs.abs() / 60).round());
-    return 'ساعة موبايلك $dir $amount، والتطبيق واخد باله وهيأذن في المعاد الصح.';
+    return 'ساعة موبايلك $dir ${untilText(Duration(seconds: secs.abs())).replaceFirst('بعد ', '')}. التطبيق واخد باله وهيأذن في المعاد الصح.';
+  }
+
+  /// The single most useful thing to tell the user right now, or nothing.
+  Widget? _banner(ColorScheme scheme) {
+    if (!_hasAudio) {
+      return _Banner(
+        icon: Icons.record_voice_over_rounded,
+        title: 'اختار المؤذن',
+        body: 'محتاجين صوت الأذان مرة واحدة، وبعدها بيشتغل من غير نت.',
+        action: 'اختار',
+        onTap: _pickVoice,
+        color: scheme.tertiaryContainer,
+        onColor: scheme.onTertiaryContainer,
+      );
+    }
+    if (_alarmSilent) {
+      return _Banner(
+        icon: Icons.volume_off_rounded,
+        title: 'صوت المنبه على الصفر',
+        body: 'الأذان هيشتغل من غير ما تسمعه. ارفع صوت المنبه.',
+        action: 'ارفعه',
+        onTap: SystemChannel.openSoundSettings,
+        color: scheme.errorContainer,
+        onColor: scheme.onErrorContainer,
+      );
+    }
+    if (_permIssue) {
+      return _Banner(
+        icon: Icons.notifications_off_rounded,
+        title: 'الأذان محتاج إعداد',
+        body: 'فيه إذن ناقص ممكن يخلّي الأذان يتأخر أو ميظهرش على الشاشة.',
+        action: 'صلّحه',
+        onTap: _openReadiness,
+        color: scheme.errorContainer,
+        onColor: scheme.onErrorContainer,
+      );
+    }
+    return null;
   }
 
   @override
@@ -114,129 +152,37 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
     return ListView(
       padding: EdgeInsets.fromLTRB(
-          20, 14, 20, 28 + 80 + MediaQuery.viewPaddingOf(context).bottom),
+          16, 10, 16, 28 + 80 + MediaQuery.viewPaddingOf(context).bottom),
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('أذان',
-                      style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 2),
-                  Text('مواقيت اليوم · القاهرة',
-                      style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
-                ],
-              ),
-            ),
-            Icon(Icons.mosque_rounded, color: scheme.primary, size: 28),
-          ],
-        ),
-        const SizedBox(height: 18),
         _hero(scheme, text),
-        const SizedBox(height: 22),
-        const UpdateBanner(),
-        if (!_listenerOn || !_stayDone) ...[
-          Card(
-            color: scheme.tertiaryContainer,
-            child: ListTile(
-              leading: const Icon(Icons.shield_moon_rounded),
-              title: Text(_listenerOn ? 'جهّز الأذان عشان ميتقفلش' : 'فعّل الوصول للإشعارات'),
-              subtitle: Text(_listenerOn ? 'خطوات بضغطة لكل واحدة.' : 'خطوة واحدة بتخلي الأذان في وقته من غير ما تضيّع البطارية.'),
-              trailing: const Icon(Icons.chevron_left_rounded),
-              onTap: () async {
-                await Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const StayAliveScreen()));
-                final d = await stayAliveDone();
-                final l = await SystemChannel.listenerEnabled();
-                if (mounted) setState(() {
-                  _stayDone = d;
-                  _listenerOn = l;
-                });
-              },
-            ),
-          ),
-          const SizedBox(height: 12),
-        ],
-        if (_alarmSilent) ...[
-          Container(
-            padding: const EdgeInsets.fromLTRB(18, 16, 12, 16),
-            decoration: BoxDecoration(
-              color: scheme.errorContainer,
-              borderRadius: BorderRadius.circular(22),
-            ),
-            child: Row(
-              children: [
-                Icon(Icons.volume_off_rounded, color: scheme.onErrorContainer),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    'صوت المنبه على الصفر، يعني الأذان هيشتغل من غير ما تسمعه. ارفعه من هنا.',
-                    style: text.bodySmall
-                        ?.copyWith(color: scheme.onErrorContainer, height: 1.5),
-                  ),
-                ),
-                TextButton(
-                  onPressed: SystemChannel.openSoundSettings,
-                  child: const Text('اضبطه'),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 18),
-        ],
-        if (!_hasAudio) ...[
-          Container(
-            padding: const EdgeInsets.fromLTRB(18, 16, 12, 16),
-            decoration: BoxDecoration(
-              color: scheme.tertiaryContainer,
-              borderRadius: BorderRadius.circular(22),
-            ),
-            child: Row(
-              children: [
-                Icon(Icons.download_rounded, color: scheme.onTertiaryContainer),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    'لسه مفيش صوت أذان محمّل. اختار المؤذن مرة واحدة، وبعدها الأذان يشتغل عادي.',
-                    style: text.bodySmall
-                        ?.copyWith(color: scheme.onTertiaryContainer, height: 1.5),
-                  ),
-                ),
-                TextButton(onPressed: widget.onOpenSettings, child: const Text('اختار')),
-              ],
-            ),
-          ),
-          const SizedBox(height: 18),
-        ],
-        Text('مواقيت اليوم',
-            style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-        const SizedBox(height: 10),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Column(
-              children: [
-                for (var i = 0; i < _data.rows.length; i++) ...[
-                  if (i > 0) const Divider(indent: 18, endIndent: 18),
-                  _row(i, scheme, text),
-                ],
-              ],
-            ),
-          ),
+        const SizedBox(height: 14),
+        ValueListenableBuilder<UpdateState>(
+          valueListenable: UpdateService.state,
+          builder: (context, s, _) {
+            if (UpdateBanner.shows(s)) {
+              return const Padding(
+                padding: EdgeInsets.only(bottom: 14),
+                child: UpdateBanner(),
+              );
+            }
+            final b = _banner(scheme);
+            return b == null
+                ? const SizedBox.shrink()
+                : Padding(padding: const EdgeInsets.only(bottom: 14), child: b);
+          },
         ),
-        const SizedBox(height: 16),
-        if (note != null) ...[
-          Text(note,
-              textAlign: TextAlign.center,
-              style: text.bodySmall
-                  ?.copyWith(color: scheme.onSurfaceVariant, height: 1.5)),
-          const SizedBox(height: 6),
-        ],
+        for (var i = 0; i < _data.rows.length; i++) _row(i, scheme, text),
+        const SizedBox(height: 10),
+        if (note != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Text(note,
+                textAlign: TextAlign.center,
+                style: text.bodySmall
+                    ?.copyWith(color: scheme.onSurfaceVariant, height: 1.5)),
+          ),
         Text(
-          'المواقيت بتتحسب على الجهاز بالنظام المصري، من غير إنترنت.',
+          'المواقيت بتتحسب على الجهاز بتوقيت القاهرة، من غير إنترنت.',
           textAlign: TextAlign.center,
           style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
         ),
@@ -245,41 +191,61 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Widget _hero(ColorScheme scheme, TextTheme text) {
-    final on = scheme.onPrimaryContainer;
+    final d = _data;
+    final span = d.nextAt.difference(d.prevAt).inSeconds;
+    final done = TimeService.now().difference(d.prevAt).inSeconds;
+    final progress = span <= 0 ? 0.0 : (done / span).clamp(0.0, 1.0);
     return Container(
-      padding: const EdgeInsets.fromLTRB(24, 22, 24, 24),
+      padding: const EdgeInsets.fromLTRB(22, 18, 22, 18),
       decoration: BoxDecoration(
-        color: scheme.primaryContainer,
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(30),
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Brand.green, Brand.deep],
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            Icon(Icons.access_time_rounded, size: 18, color: on),
-            const SizedBox(width: 8),
-            Text('الصلاة القادمة',
-                style: text.labelLarge?.copyWith(fontWeight: FontWeight.w600, color: on)),
-          ]),
-          const SizedBox(height: 14),
-          Text(_data.nextName,
-              style: text.displaySmall?.copyWith(fontWeight: FontWeight.w800, color: on)),
-          const SizedBox(height: 8),
-          Row(children: [
-            Text(_data.nextTime,
-                style: text.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w700, color: on, fontFeatures: _tabular)),
+            Text(Brand.name, style: brandStyle(22, Brand.cream)),
             const Spacer(),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-              decoration: BoxDecoration(
-                color: on.withValues(alpha: 0.10),
-                borderRadius: BorderRadius.circular(100),
-              ),
-              child: Text(PrayerCalculator.countdown(_data.remaining),
-                  style: text.labelLarge?.copyWith(color: on, fontFeatures: _tabular)),
-            ),
+            Text('القاهرة',
+                style: text.labelMedium
+                    ?.copyWith(color: Brand.cream.withValues(alpha: .7))),
           ]),
+          const SizedBox(height: 18),
+          Text('الصلاة الجاية',
+              style: text.labelLarge
+                  ?.copyWith(color: Brand.cream.withValues(alpha: .75))),
+          const SizedBox(height: 2),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(d.nextName,
+                  style: const TextStyle(
+                      fontFamily: 'Plex',
+                      fontSize: 38,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                      height: 1.3)),
+              const SizedBox(width: 12),
+              Text(d.nextTime,
+                  style: const TextStyle(
+                      fontFamily: 'Plex',
+                      fontSize: 22,
+                      fontWeight: FontWeight.w500,
+                      color: Brand.gold)),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(untilText(d.remaining),
+              style: text.titleMedium?.copyWith(
+                  color: Brand.cream, fontWeight: FontWeight.w500)),
+          const SizedBox(height: 10),
+          SunArc(progress: progress),
         ],
       ),
     );
@@ -290,41 +256,105 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final isNext = i == _data.nextIndex;
     final hasAdhan = PrayerCalculator.adhanNames.contains(entry.key);
     final on = _enabled[entry.key] ?? true;
+    final fg = isNext ? Colors.white : scheme.onSurface;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(18, 4, 8, 4),
+      decoration: BoxDecoration(
+        color: isNext ? scheme.primary : scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(20),
+      ),
       child: Row(
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(entry.key,
-                    style: text.titleMedium?.copyWith(
-                      fontWeight: isNext ? FontWeight.w800 : FontWeight.w600,
-                      color: isNext ? scheme.primary : scheme.onSurface,
-                    )),
-                if (isNext)
-                  Text('القادمة',
-                      style: text.labelSmall?.copyWith(color: scheme.primary)),
-              ],
+          Container(
+            width: 9,
+            height: 9,
+            margin: const EdgeInsetsDirectional.only(end: 12),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: isNext ? Brand.gold : scheme.outlineVariant,
             ),
           ),
+          Expanded(
+            child: Text(entry.key,
+                style: text.titleMedium?.copyWith(
+                  fontWeight: isNext ? FontWeight.w700 : FontWeight.w500,
+                  color: hasAdhan ? fg : scheme.onSurfaceVariant,
+                )),
+          ),
           Text(entry.value,
-              style: text.titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w700, fontFeatures: _tabular)),
-          const SizedBox(width: 6),
+              style: text.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: hasAdhan ? fg : scheme.onSurfaceVariant)),
           if (hasAdhan)
             IconButton(
               tooltip: on ? 'الأذان مفعّل' : 'الأذان مقفول',
               onPressed: () => _toggle(entry.key),
               icon: Icon(
                 on ? Icons.notifications_active_rounded : Icons.notifications_off_outlined,
-                color: on ? scheme.primary : scheme.outline,
+                color: isNext
+                    ? (on ? Brand.gold : Colors.white54)
+                    : (on ? scheme.primary : scheme.outline),
               ),
             )
           else
-            const SizedBox(width: 48),
+            const SizedBox(width: 48, height: 52),
+        ],
+      ),
+    );
+  }
+}
+
+class _Banner extends StatelessWidget {
+  const _Banner({
+    required this.icon,
+    required this.title,
+    required this.body,
+    required this.action,
+    required this.onTap,
+    required this.color,
+    required this.onColor,
+  });
+
+  final IconData icon;
+  final String title;
+  final String body;
+  final String action;
+  final VoidCallback onTap;
+  final Color color;
+  final Color onColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 10, 12),
+      decoration:
+          BoxDecoration(color: color, borderRadius: BorderRadius.circular(22)),
+      child: Row(
+        children: [
+          Icon(icon, color: onColor),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title,
+                    style: text.titleSmall
+                        ?.copyWith(fontWeight: FontWeight.w700, color: onColor)),
+                const SizedBox(height: 2),
+                Text(body,
+                    style: text.bodySmall?.copyWith(color: onColor, height: 1.5)),
+              ],
+            ),
+          ),
+          TextButton(
+            onPressed: onTap,
+            style: TextButton.styleFrom(foregroundColor: onColor),
+            child: Text(action,
+                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+          ),
         ],
       ),
     );

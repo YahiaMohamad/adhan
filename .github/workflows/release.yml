@@ -85,10 +85,14 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.VERSION }}
-          name: أذان ${{ env.VERSION }}
+          name: ميقات ${{ env.VERSION }}
           body: |
-            حمّل **adhan-${{ env.VERSION }}-arm64.apk**، ده اللي بيشتغل على أي موبايل حديث.
-            نسخة arm32 للموبايلات القديمة جدًا بس.
+            - اسم وشكل جديد: ميقات
+            - المتبقي على الصلاة أول ما تفتح
+            - إشعار وويدجت بالصلاة الجاية
+            - إعداد أول مرة أسهل وتحديث أوضح
+
+            حمّل adhan-${{ env.VERSION }}-arm64.apk، ده اللي بيشتغل على أي موبايل حديث. نسخة arm32 للموبايلات القديمة جدًا بس.
           files: |
             build/app/outputs/flutter-apk/adhan-*.apk
             build/app/outputs/flutter-apk/SHA256SUMS.txt

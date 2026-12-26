@@ -1,10 +1,22 @@
 import 'package:flutter/material.dart';
 
-/// Material 3 theme: one seeded colour scheme, light and dark.
+/// Brand colours of «ميقات».
+class Brand {
+  const Brand._();
+  static const Color green = Color(0xFF1F5A47);
+  static const Color deep = Color(0xFF0B3226);
+  static const Color gold = Color(0xFFE7B84F);
+  static const Color cream = Color(0xFFF7EBC6);
+  static const String name = 'ميقات';
+  static const String tagline = 'أذانك في ميقاته';
+}
+
+/// Material 3 theme: one seeded colour scheme, light and dark, with the
+/// IBM Plex Sans Arabic body font.
 class AppTheme {
   const AppTheme._();
 
-  static const Color seed = Color(0xFF2F6B52);
+  static const Color seed = Brand.green;
 
   static ThemeData get light => _build(Brightness.light);
   static ThemeData get dark => _build(Brightness.dark);
@@ -13,6 +25,7 @@ class AppTheme {
     final scheme = ColorScheme.fromSeed(seedColor: seed, brightness: brightness);
     final base = ThemeData(
       useMaterial3: true,
+      fontFamily: 'Plex',
       colorScheme: scheme,
       scaffoldBackgroundColor: scheme.surface,
     );
@@ -23,13 +36,13 @@ class AppTheme {
         elevation: 0,
         centerTitle: false,
         titleTextStyle: base.textTheme.titleLarge
-            ?.copyWith(fontWeight: FontWeight.w800, color: scheme.onSurface),
+            ?.copyWith(fontWeight: FontWeight.w700, color: scheme.onSurface),
       ),
       cardTheme: CardThemeData(
         elevation: 0,
         color: scheme.surfaceContainerLow,
         margin: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
       ),
       dividerTheme: DividerThemeData(
         color: scheme.outlineVariant.withValues(alpha: 0.6),
@@ -62,7 +75,8 @@ class AppTheme {
         style: FilledButton.styleFrom(
           minimumSize: const Size.fromHeight(54),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          textStyle: const TextStyle(
+              fontFamily: 'Plex', fontSize: 16, fontWeight: FontWeight.w700),
         ),
       ),
       snackBarTheme: SnackBarThemeData(

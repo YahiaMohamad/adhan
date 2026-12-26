@@ -57,7 +57,14 @@ class KeepAliveService : Service() {
         silence = null
     }
 
+    override fun onCreate() {
+        super.onCreate()
+        instance = this
+    }
+
     override fun onDestroy() {
+        tick.removeCallbacksAndMessages(null)
+        instance = null
         stopSilence()
         super.onDestroy()
     }
@@ -66,29 +73,7 @@ class KeepAliveService : Service() {
         Diag.log(this, "خدمة الحماية اشتغلت")
         Handler(Looper.getMainLooper()).postDelayed({ Thread { BackupTrigger.arm(this) }.start() }, 4000)
         try {
-            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                nm.createNotificationChannel(
-                    NotificationChannel("adhan_keepalive", "التطبيق شغال", NotificationManager.IMPORTANCE_MIN)
-                )
-            }
-            val open = PendingIntent.getActivity(
-                this, 1, Intent(this, MainActivity::class.java),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            val icon = resources.getIdentifier("ic_stat_adhan", "drawable", packageName)
-            val b = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                Notification.Builder(this, "adhan_keepalive")
-            } else {
-                @Suppress("DEPRECATION")
-                Notification.Builder(this)
-            }
-            val n = b.setSmallIcon(if (icon != 0) icon else applicationInfo.icon)
-                .setContentTitle("أذان شغّال")
-                .setContentText("مواعيد الأذان متظبطة")
-                .setOngoing(true)
-                .setContentIntent(open)
-                .build()
+            val n = buildNotification()
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 startForeground(7002, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
             } else {
@@ -100,11 +85,66 @@ class KeepAliveService : Service() {
         }
         // With the notification listener on, Android keeps the app alive by
         // itself and the silent audio (which costs battery) is not needed.
-        startSilence() // proven to stop Infinix from freezing the app
+        startSilence() // keeps phones that freeze background apps from missing the adhan
+        tick.removeCallbacksAndMessages(null)
+        tick.postDelayed({ update() }, 1000)
         return START_STICKY
     }
 
+    private val tick = Handler(Looper.getMainLooper())
+
+    /** The next-prayer notification, or the quiet default one. */
+    private fun buildNotification(): Notification {
+        NextPrayer.buildNotification(this)?.let { return it }
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            nm.createNotificationChannel(
+                NotificationChannel("adhan_keepalive", "التطبيق شغال", NotificationManager.IMPORTANCE_MIN)
+            )
+        }
+        val open = PendingIntent.getActivity(
+            this, 1, Intent(this, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val icon = resources.getIdentifier("ic_stat_adhan", "drawable", packageName)
+        val b = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Notification.Builder(this, "adhan_keepalive")
+        } else {
+            @Suppress("DEPRECATION")
+            Notification.Builder(this)
+        }
+        return b.setSmallIcon(if (icon != 0) icon else applicationInfo.icon)
+            .setContentTitle("ميقات شغّال")
+            .setOngoing(true)
+            .setContentIntent(open)
+            .build()
+    }
+
+    /** Swaps in the current notification and plans the next swap for when the prayer passes. */
+    private fun update() {
+        try {
+            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            nm.notify(7002, buildNotification())
+        } catch (e: Exception) {
+        }
+        NextPrayer.updateWidgets(this)
+        tick.removeCallbacksAndMessages(null)
+        val next = NextPrayer.next(this)
+        val wait = if (next != null) (next.at - System.currentTimeMillis() + 3000).coerceIn(5_000L, 6 * 3_600_000L)
+        else 3_600_000L
+        tick.postDelayed({ update() }, wait)
+    }
+
     companion object {
+        @Volatile
+        private var instance: KeepAliveService? = null
+
+        /** The prayer list or the setting changed: redraw now. */
+        fun repost(c: Context) {
+            val i = instance
+            if (i != null) Handler(Looper.getMainLooper()).post { i.update() } else start(c)
+        }
+
         private const val PREFS = "adhan_native"
         private const val ON = "keepalive_on2"
 

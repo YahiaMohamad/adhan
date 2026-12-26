@@ -1,6 +1,6 @@
 import 'package:adhan/adhan.dart';
-import 'package:intl/intl.dart';
 
+import 'format.dart';
 import 'time_service.dart';
 
 class PrayerTimesData {
@@ -10,6 +10,8 @@ class PrayerTimesData {
   final String nextName;
   final String nextTime;
   final Duration remaining;
+  final DateTime nextAt;
+  final DateTime prevAt;
 
   const PrayerTimesData({
     required this.rows,
@@ -17,6 +19,8 @@ class PrayerTimesData {
     required this.nextName,
     required this.nextTime,
     required this.remaining,
+    required this.nextAt,
+    required this.prevAt,
   });
 }
 
@@ -35,8 +39,6 @@ class PrayerCalculator {
     'الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء',
   ];
 
-  static final DateFormat _fmt = DateFormat('HH:mm');
-
   static PrayerTimes forDate(DateTime date) {
     final params = CalculationMethod.egyptian.getParameters();
     params.madhab = Madhab.shafi;
@@ -50,19 +52,30 @@ class PrayerCalculator {
   static List<DateTime> six(PrayerTimes t) =>
       [t.fajr, t.sunrise, t.dhuhr, t.asr, t.maghrib, t.isha];
 
-  static String format(DateTime t) => _fmt.format(t);
+  static String format(DateTime t) => clock12(t);
 
   static PrayerTimesData today() {
     final now = TimeService.now();
     final times = six(forDate(now));
     var idx = times.indexWhere((t) => t.isAfter(now));
     DateTime next;
+    var afterIsha = false;
     if (idx == -1) {
+      afterIsha = true;
       final tomorrow = DateTime(now.year, now.month, now.day + 1, 12);
       next = forDate(tomorrow).fajr;
       idx = 0;
     } else {
       next = times[idx];
+    }
+    DateTime prev;
+    if (afterIsha) {
+      prev = times[5];
+    } else if (idx > 0) {
+      prev = times[idx - 1];
+    } else {
+      final y = DateTime(now.year, now.month, now.day - 1, 12);
+      prev = forDate(y).isha;
     }
     var remaining = next.difference(now);
     if (remaining.isNegative) remaining = Duration.zero;
@@ -75,14 +88,8 @@ class PrayerCalculator {
       nextName: names[idx],
       nextTime: format(next),
       remaining: remaining,
+      nextAt: next,
+      prevAt: prev,
     );
-  }
-
-  static String countdown(Duration d) {
-    String two(int n) => n.toString().padLeft(2, '0');
-    final h = d.inHours;
-    final m = d.inMinutes.remainder(60);
-    final s = d.inSeconds.remainder(60);
-    return '${two(h)}:${two(m)}:${two(s)}';
   }
 }
