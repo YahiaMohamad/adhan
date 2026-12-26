@@ -114,7 +114,7 @@ class AlarmService {
             dateTime: ringAt,
             audioPath: audio,
             title: 'أذان $name دلوقتي',
-            body: 'أذّن الساعة ${PrayerCalculator.format(ringAt)}',
+            body: 'أذّن الساعة ${PrayerCalculator.format(prayerTime)}',
           ),
         );
       }

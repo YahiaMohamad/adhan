@@ -26,7 +26,8 @@ object NextPrayer {
     private const val NEXT_ON = "next_notif_on"
     const val CHANNEL = "adhan_next"
 
-    class Entry(val name: String, val at: Long)
+    /** [at] is on the phone's clock (for countdowns), [show] is the time to print. */
+    class Entry(val name: String, val at: Long, val show: Long)
 
     fun save(c: Context, json: String) {
         c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(SCHEDULE, json).apply()
@@ -42,7 +43,10 @@ object NextPrayer {
     fun entries(c: Context): List<Entry> {
         return try {
             val a = JSONArray(c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(SCHEDULE, "[]"))
-            (0 until a.length()).map { Entry(a.getJSONObject(it).getString("n"), a.getJSONObject(it).getLong("t")) }
+            (0 until a.length()).map {
+                val o = a.getJSONObject(it)
+                Entry(o.getString("n"), o.getLong("t"), o.optLong("s", o.getLong("t")))
+            }
                 .sortedBy { it.at }
         } catch (e: Exception) {
             emptyList()
@@ -88,7 +92,7 @@ object NextPrayer {
         val b = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(c, CHANNEL)
         else @Suppress("DEPRECATION") Notification.Builder(c)
         b.setSmallIcon(if (icon != 0) icon else c.applicationInfo.icon)
-            .setContentTitle("${n.name} ${clock12(n.at)}")
+            .setContentTitle("${n.name} ${clock12(n.show)}")
             .setContentText("الصلاة الجاية")
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -118,7 +122,7 @@ object NextPrayer {
                 rv.setViewVisibility(R.id.w_count, android.view.View.GONE)
             } else {
                 rv.setTextViewText(R.id.w_name, n.name)
-                rv.setTextViewText(R.id.w_time, clock12(n.at))
+                rv.setTextViewText(R.id.w_time, clock12(n.show))
                 rv.setViewVisibility(R.id.w_count, android.view.View.VISIBLE)
                 val base = SystemClock.elapsedRealtime() + (n.at - System.currentTimeMillis())
                 rv.setChronometer(R.id.w_count, base, null, true)
@@ -137,7 +141,7 @@ object NextPrayer {
                 for (i in 0 until 5) {
                     val e = same.getOrNull(i)
                     rv.setTextViewText(nameIds[i], e?.name ?: "")
-                    rv.setTextViewText(timeIds[i], e?.let { clock12(it.at).replace(" ص", "ص").replace(" م", "م") } ?: "")
+                    rv.setTextViewText(timeIds[i], e?.let { clock12(it.show).replace(" ص", "ص").replace(" م", "م") } ?: "")
                 }
             }
             rv.setOnClickPendingIntent(R.id.w_root, openApp(c, 12))

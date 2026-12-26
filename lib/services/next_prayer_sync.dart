@@ -18,7 +18,12 @@ class NextPrayerSync {
         for (var i = 0; i < 6; i++) {
           final at = times[i].add(offset);
           if (at.isAfter(DateTime.now().subtract(const Duration(hours: 1)))) {
-            list.add({'n': PrayerCalculator.names[i], 't': at.millisecondsSinceEpoch});
+            list.add({
+              'n': PrayerCalculator.names[i],
+              't': at.millisecondsSinceEpoch,
+              // The official time, even when the phone's clock is a bit off.
+              's': times[i].millisecondsSinceEpoch,
+            });
           }
         }
       }
