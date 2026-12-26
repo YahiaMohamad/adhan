@@ -82,7 +82,10 @@ class PrayerCalculator {
 
     return PrayerTimesData(
       rows: [
-        for (var i = 0; i < 6; i++) MapEntry(names[i], format(times[i])),
+        // After isha the highlighted fajr is tomorrow's: show the same time
+        // as the header.
+        for (var i = 0; i < 6; i++)
+          MapEntry(names[i], format(i == idx ? next : times[i])),
       ],
       nextIndex: idx,
       nextName: names[idx],
