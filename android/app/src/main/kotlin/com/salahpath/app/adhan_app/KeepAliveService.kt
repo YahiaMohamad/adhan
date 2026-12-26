@@ -100,16 +100,16 @@ class KeepAliveService : Service() {
         }
         // With the notification listener on, Android keeps the app alive by
         // itself and the silent audio (which costs battery) is not needed.
-        stopSilence() // the silent-audio trick drained the battery; it is gone
+        startSilence() // proven to stop Infinix from freezing the app
         return START_STICKY
     }
 
     companion object {
         private const val PREFS = "adhan_native"
-        private const val ON = "keepalive_on"
+        private const val ON = "keepalive_on2"
 
         fun isEnabled(c: Context) =
-            c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(ON, false)
+            c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(ON, true)
 
         fun setEnabled(c: Context, on: Boolean) {
             c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(ON, on).apply()

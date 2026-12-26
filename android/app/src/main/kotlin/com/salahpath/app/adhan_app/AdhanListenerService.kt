@@ -13,6 +13,7 @@ import android.service.notification.NotificationListenerService
 class AdhanListenerService : NotificationListenerService() {
     override fun onListenerConnected() {
         Diag.log(this, "قارئ الإشعارات اتوصّل")
+        KeepAliveService.start(this)
         BackupTrigger.arm(this)
     }
 
