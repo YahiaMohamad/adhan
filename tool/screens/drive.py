@@ -177,8 +177,12 @@ def widget():
         if find('ضيف ويدجت'):
             break
         scroll(600)
-    tap('ضيف ويدجت', wait=4)
-    shot('20_widget_dialog')
+    shell('logcat -c')
+    tap('ضيف ويدجت', wait=8)
+    print('PROVIDER', shell('dumpsys appwidget | grep -i -A3 salahpath | head -30'), flush=True)
+    print('LOG', shell("logcat -d | grep -i -E 'appwidget|pinitem|PinRequest|salahpath.*Exception|AddItemActivity' | tail -30"), flush=True)
+    print('FOCUS', shell('dumpsys window | grep -i mCurrentFocus'), flush=True)
+    shot('20_widget_dialog', 3)
     if not tap('Add to home screen', tries=2):
         tap('Add automatically', tries=2)
     shell('input keyevent 3')
@@ -195,6 +199,18 @@ def lockscreen():
     shell('input keyevent 26')  # screen off
     shot('22_ringing_locked', 25)
 
+
+if os.environ.get('ONLY') == 'widget':
+    def widget_only():
+        grant()
+        launch()
+        time.sleep(10)
+        for label in ['يلا نبدأ', 'تمام', 'بعدين', 'ابدأ']:
+            tap(label, wait=3)
+        time.sleep(8)
+        widget()
+    step('widget', widget_only)
+    sys.exit(0)
 
 for name, fn in [('onboarding', onboarding), ('home', home), ('settings', settings),
                  ('readiness', readiness), ('ringing', ringing),

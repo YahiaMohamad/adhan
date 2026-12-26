@@ -48,7 +48,7 @@ jobs:
             adb shell settings put global hide_error_dialogs 1
             sleep 60
             adb install build/app/outputs/flutter-apk/app-release.apk
-            mkdir -p shots && python3 tool/screens/drive.py 2>&1 | tee shots/log.txt
+            mkdir -p shots && ONLY=widget python3 tool/screens/drive.py 2>&1 | tee shots/log.txt
       - name: Publish screenshots to their own branch
         if: always()
         run: |
