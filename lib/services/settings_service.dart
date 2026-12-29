@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/muadhin.dart';
+import 'download_service.dart';
 import 'prayer_calculator.dart';
 
 class SettingsService {
@@ -13,6 +14,16 @@ class SettingsService {
   static Future<Muadhin> getMuadhin() async {
     final p = await SharedPreferences.getInstance();
     return Muadhin.byId(p.getString(_muadhinKey));
+  }
+
+  /// The default voice changed. Someone who was already on the old default
+  /// without ever tapping it keeps hearing it.
+  static Future<void> keepOldDefault() async {
+    final p = await SharedPreferences.getInstance();
+    if (p.getString(_muadhinKey) != null) return;
+    if (await DownloadService.downloadedPath('adhan_maquah.mp3') != null) {
+      await p.setString(_muadhinKey, 'maquah');
+    }
   }
 
   static Future<void> setMuadhin(String id) async {

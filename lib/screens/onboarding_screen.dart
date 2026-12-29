@@ -292,7 +292,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
             size: 38, color: scheme.onPrimaryContainer),
       ),
       title: 'اختار المؤذن',
-      body: 'هنحمّل صوت الأذان مرة واحدة، وبعدها بيشتغل من غير نت. تقدر تسمعه قبل ما تختار.',
+      body: 'أذان ناصر القطامي موجود من غير تحميل. ولو عايز صوت تاني، اسمعه واختاره.',
       extra: Column(children: [
         if (_hasAudio)
           Container(

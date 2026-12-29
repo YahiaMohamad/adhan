@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
@@ -25,6 +26,25 @@ class DownloadService {
   static Future<bool> isDownloaded(Muadhin m) async =>
       await downloadedPath(m.fileName) != null &&
       await downloadedPath(m.fajrFileName) != null;
+
+  /// Puts the default voice, which comes inside the app, where downloads go.
+  static Future<void> installBundled() async {
+    final m = Muadhin.defaultList.first;
+    final dir = await _audioDir();
+    for (final (asset, name) in [
+      ('assets/voices/qatami.mp3', m.fileName),
+      ('assets/voices/fajr_haram.mp3', m.fajrFileName),
+    ]) {
+      final file = File('${dir.path}/$name');
+      if (await file.exists()) continue;
+      final data = await rootBundle.load(asset);
+      final tmp = File('${file.path}.part');
+      await tmp.writeAsBytes(
+          data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+          flush: true);
+      await tmp.rename(file.path);
+    }
+  }
 
   /// Downloads the normal and the Fajr recording. Progress runs 0..1 over both.
   static Future<void> downloadBoth(Muadhin m,

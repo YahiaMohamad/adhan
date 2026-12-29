@@ -140,7 +140,7 @@ class _MuadhinSheetState extends State<MuadhinSheet> {
             Text('المؤذن', style: text.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
             const SizedBox(height: 4),
             Text(
-              'كل مؤذن ليه أذان فجر لوحده فيه «الصلاة خير من النوم». نزّله مرة واحدة، وبعدها يشتغل من غير نت. المعاينة بتشتغل بصوت المنبه، يعني نفس الصوت اللي الأذان هيطلع بيه.',
+              'أذان الفجر فيه «الصلاة خير من النوم»، واللي ملوش تسجيل فجر بنشغّل له فجر الحرم المدني. نزّل الصوت مرة واحدة، وبعدها يشتغل من غير نت. المعاينة بتشتغل بصوت المنبه، يعني نفس الصوت اللي الأذان هيطلع بيه.',
               style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant, height: 1.5),
             ),
             const SizedBox(height: 12),
@@ -173,7 +173,7 @@ class _MuadhinSheetState extends State<MuadhinSheet> {
                     );
                   }
 
-                  return Container(
+                  final card = Container(
                     margin: const EdgeInsets.only(bottom: 8),
                     decoration: BoxDecoration(
                       color: selected
@@ -228,6 +228,22 @@ class _MuadhinSheetState extends State<MuadhinSheet> {
                         ),
                       ),
                     ),
+                  );
+                  if (i > 0 && Muadhin.defaultList[i - 1].group == m.group) {
+                    return card;
+                  }
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(6, 6, 6, 8),
+                        child: Text(m.group,
+                            style: text.labelLarge?.copyWith(
+                                color: scheme.primary,
+                                fontWeight: FontWeight.w800)),
+                      ),
+                      card,
+                    ],
                   );
                 },
               ),

@@ -32,6 +32,12 @@ Future<void> main() async {
   final boot = () async {
     await Alarm.init();
     await TimeService.init();
+    try {
+      await SettingsService.keepOldDefault();
+      await DownloadService.installBundled();
+    } catch (_) {
+      // A full phone must not stop the app from opening.
+    }
   }();
   final themeMode = await SettingsService.getThemeMode();
   runApp(AdhanApp(initialThemeMode: themeMode, boot: boot));
