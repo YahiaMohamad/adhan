@@ -25,6 +25,11 @@ object AlarmRestorer {
                 val api = AlarmApiImpl(app)
                 for (alarm in AlarmStorage(app).getSavedAlarms()) {
                     // Only the future: a past one would ring the moment it is set.
+                    // Ids under 1000 are the old scheme, which the app may be
+                    // replacing right now: never bring back one it removed.
+                    if (alarm.id < 999 &&
+                        AlarmStorage(app).getSavedAlarms().none { it.id == alarm.id }
+                    ) continue
                     if (alarm.dateTime.time > now + 5_000) {
                         try {
                             api.setAlarm(alarm)

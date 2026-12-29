@@ -365,7 +365,10 @@ class Alarm {
 
       final now = DateTime.now();
       if (alarm.dateTime.isAfter(now)) {
-        await set(alarmSettings: alarm);
+        // Miqat patch: on Android the app re-arms future alarms itself
+        // (natively at process start, and from Dart for what changed). Doing
+        // all 150 again here held the splash screen for many seconds.
+        if (!android) await set(alarmSettings: alarm);
       } else {
         // Query the platform directly instead of [isRinging] because the
         // ringing stream is not populated yet at this point, which would

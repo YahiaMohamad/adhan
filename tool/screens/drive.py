@@ -236,6 +236,18 @@ def lockscreen():
     shot('22_ringing_locked', 25)
 
 
+def speed():
+    pkg = 'com.salahpath.app.adhan'
+    for n in range(3):
+        shell(f'am force-stop {pkg}')
+        time.sleep(2)
+        shell('logcat -c')
+        print('START', shell(f'am start -W -n {pkg}/com.salahpath.app.adhan_app.MainActivity'), flush=True)
+        time.sleep(30)
+        print('BOOT', n, shell("logcat -d | grep -E 'MiqatBoot|Displayed com.salahpath|Skipped [0-9]+ frames'"), flush=True)
+    print('ALARMS', shell(f"dumpsys alarm | grep -c 'Alarm{{.*{pkg}'"), flush=True)
+
+
 if os.environ.get('ONLY') == 'widget':
     def widget_only():
         grant()
@@ -251,7 +263,7 @@ if os.environ.get('ONLY') == 'widget':
 for name, fn in [('onboarding', onboarding), ('home', home), ('settings', settings), ('publisher', publisher),
                  ('readiness', readiness), ('ringing', ringing),
                  ('notification', notification), ('widget', widget),
-                 ('lockscreen', lockscreen)]:
+                 ('lockscreen', lockscreen), ('speed', speed)]:
     step(name, fn)
 
 open(f'{OUT}/crash.txt', 'w').write(shell('logcat -d -b crash | tail -80'))

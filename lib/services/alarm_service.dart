@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:alarm/alarm.dart';
 import 'package:flutter/foundation.dart';
 
@@ -17,6 +19,7 @@ class AlarmService {
   /// only runs out if the app is not opened for a whole month.
   static const int days = 30;
   static const int testId = 999;
+  static const int _firstId = 1000;
 
   /// Set while an adhan is ringing, so rescheduling never cuts it off.
   static bool ringing = false;
@@ -58,11 +61,15 @@ class AlarmService {
     // Never touch the schedule while an adhan is playing: replacing an alarm
     // silences it, which cut the adhan off a second after it started.
     final existing = await Alarm.getAlarms();
+    if (await Alarm.isRinging()) {
+      ringing = true;
+      return;
+    }
+    final saved = {for (final a in existing) a.id: a};
+    // Ids used to count days from "today", so every one of them moved each
+    // midnight. Drop those first; the new ids belong to a calendar day.
     for (final a in existing) {
-      if (await Alarm.isRinging(a.id)) {
-        ringing = true;
-        return;
-      }
+      if (a.id != testId && a.id < _firstId) await Alarm.stop(a.id);
     }
     final wanted = <int>{};
     final clockItems = <Map<String, Object>>[];
@@ -93,7 +100,10 @@ class AlarmService {
         final audio = i == 0 ? (fajrFile ?? normal) : normal;
         if (audio == null) continue;
 
-        final id = day * 10 + i + 1;
+        final epochDay = DateTime.utc(date.year, date.month, date.day)
+                .millisecondsSinceEpoch ~/
+            Duration.millisecondsPerDay;
+        final id = _firstId + epochDay * 10 + i;
         wanted.add(id);
         // Real time → the phone's clock, which may be fast or slow.
         final ringAt = prayerTime.add(offset);
@@ -108,15 +118,19 @@ class AlarmService {
           });
         }
 
-        await Alarm.set(
-          alarmSettings: _buildSettings(
-            id: id,
-            dateTime: ringAt,
-            audioPath: audio,
-            title: 'أذان $name دلوقتي',
-            body: 'أذّن الساعة ${PrayerCalculator.format(prayerTime)}',
-          ),
+        final wantedSettings = _buildSettings(
+          id: id,
+          dateTime: ringAt,
+          audioPath: audio,
+          title: 'أذان $name دلوقتي',
+          body: 'أذّن الساعة ${PrayerCalculator.format(prayerTime)}',
         );
+        // Arming 150 alarms takes many seconds on a slow phone, so only what
+        // changed is set again. Today and tomorrow are always re-armed, in
+        // case the phone's cleaner dropped them.
+        final old = saved[id];
+        if (day >= 2 && old != null && _same(old, wantedSettings)) continue;
+        await Alarm.set(alarmSettings: wantedSettings);
       }
     }
 
@@ -124,8 +138,18 @@ class AlarmService {
     // Everything wanted was replaced in place, so there is never a moment
     // with no adhan scheduled.
     for (final a in existing) {
-      if (a.id != testId && !wanted.contains(a.id)) await Alarm.stop(a.id);
+      if (a.id >= _firstId && !wanted.contains(a.id)) await Alarm.stop(a.id);
     }
+  }
+
+  /// Equal apart from a clock correction too small to matter.
+  static bool _same(AlarmSettings a, AlarmSettings b) {
+    if (a.dateTime.difference(b.dateTime).abs() > const Duration(seconds: 2)) {
+      return false;
+    }
+    String rest(AlarmSettings x) =>
+        jsonEncode(x.toJson()..remove('dateTime'));
+    return rest(a) == rest(b);
   }
 
   /// Test adhan in [seconds]. False when no voice is downloaded.

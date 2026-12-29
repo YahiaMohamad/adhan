@@ -18,7 +18,10 @@ import 'services/update_service.dart';
 import 'theme/app_theme.dart';
 import 'widgets/brand.dart';
 
+final _bootClock = Stopwatch();
+
 Future<void> main() async {
+  _bootClock.start();
   WidgetsFlutterBinding.ensureInitialized();
   // Screenshot builds expose every label so the driver script can tap it.
   if (const bool.fromEnvironment('SCREENS')) {
@@ -73,6 +76,9 @@ class _AdhanAppState extends State<AdhanApp> with WidgetsBindingObserver {
     final checked = await SettingsService.getPermissionsChecked();
     if (!mounted) return;
     setState(() => _permissionsChecked = checked);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      debugPrint('MiqatBoot ready ${_bootClock.elapsedMilliseconds} ms');
+    });
     // Every launch: quietly look for a newer release on GitHub.
     _catchRinging();
     // Not needed for the first screen: let it draw, then do these.
@@ -113,6 +119,7 @@ class _AdhanAppState extends State<AdhanApp> with WidgetsBindingObserver {
   /// intent): the ring event fired before this screen existed, so ask.
   Future<void> _catchRinging() async {
     try {
+      if (!await Alarm.isRinging()) return;
       for (final a in await Alarm.getAlarms()) {
         if (await Alarm.isRinging(a.id)) {
           if (mounted) _showRinging(a.id);
