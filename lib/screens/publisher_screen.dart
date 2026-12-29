@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
+import '../services/format.dart';
 import '../services/family_catalog.dart';
 import '../services/family_downloads.dart';
 import '../services/insider.dart';
@@ -212,7 +213,7 @@ class FamilyActions extends StatelessWidget {
     final String label;
     VoidCallback? action;
     if (progress != null) {
-      label = 'بننزّل… ${(progress * 100).round()}٪';
+      label = 'بننزّل… ${arDigits((progress * 100).round())}٪';
     } else if (installed > 0 && !outdated) {
       label = 'افتح';
       action = _open;

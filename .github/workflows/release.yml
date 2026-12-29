@@ -82,7 +82,8 @@ jobs:
           tag_name: ${{ env.VERSION }}
           name: ميقات ${{ env.VERSION }}
           body: |
-            - التطبيق بيفتح أسرع بكتير
+            - أصوات أذان أكتر، وناصر القطامي موجود من غير تحميل
+            - «تطبيقاتنا»: نزّل وحدّث تطبيقاتنا التانية من جوه التطبيق
 
             حمّل miqat.apk
           files: build/app/outputs/flutter-apk/miqat.apk
