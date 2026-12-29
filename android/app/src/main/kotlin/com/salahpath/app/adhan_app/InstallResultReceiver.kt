@@ -14,6 +14,12 @@ import android.os.Build
  */
 class InstallResultReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        // Set when what is being installed is one of our other apps.
+        val app = intent.getStringExtra(APP)
+        fun fail(message: String) {
+            if (app == null) MainActivity.reportInstallFailure(message)
+            else MainActivity.familyListener?.invoke(app, message)
+        }
         when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                 val confirm: Intent? = if (Build.VERSION.SDK_INT >= 33) {
@@ -26,20 +32,26 @@ class InstallResultReceiver : BroadcastReceiver() {
                     if (confirm == null) throw IllegalStateException("no confirmation screen")
                     context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 } catch (e: Exception) {
-                    MainActivity.reportInstallFailure("مقدرتش أفتح شاشة التثبيت.")
+                    fail("مقدرتش أفتح شاشة التثبيت.")
                 }
             }
-            PackageInstaller.STATUS_SUCCESS -> Unit
+            PackageInstaller.STATUS_SUCCESS ->
+                if (app != null) MainActivity.familyListener?.invoke(app, null)
             PackageInstaller.STATUS_FAILURE_ABORTED ->
-                MainActivity.reportInstallFailure("التثبيت اتلغى.")
+                // Cancelling another app's install needs no message.
+                if (app == null) fail("التثبيت اتلغى.")
             PackageInstaller.STATUS_FAILURE_CONFLICT,
             PackageInstaller.STATUS_FAILURE_INCOMPATIBLE ->
-                MainActivity.reportInstallFailure(
+                fail(
                     "التحديث مينفعش يتركّب فوق النسخة الحالية. امسح التطبيق ونزّله من أول وجديد."
                 )
-            else -> MainActivity.reportInstallFailure(
+            else -> fail(
                 intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "التثبيت منفعش."
             )
         }
+    }
+
+    companion object {
+        const val APP = "family_app"
     }
 }

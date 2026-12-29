@@ -6,6 +6,7 @@ import android.content.Context
 import android.app.PendingIntent
 import android.content.Intent
 import android.content.pm.PackageInstaller
+import android.content.pm.PackageManager
 import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.MediaPlayer
@@ -26,6 +27,10 @@ class MainActivity : FlutterActivity() {
         /** Set while the Flutter side is alive; used by [InstallResultReceiver]. */
         @JvmStatic
         var installFailureListener: ((String) -> Unit)? = null
+
+        /** The same for one of our other apps; a null message means it went in. */
+        @JvmStatic
+        var familyListener: ((String, String?) -> Unit)? = null
 
         @JvmStatic
         fun reportInstallFailure(message: String) {
@@ -56,6 +61,9 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "adhan/system")
         installFailureListener = { msg -> channel.invokeMethod("installFailed", msg) }
+        familyListener = { app, msg ->
+            channel.invokeMethod("familyInstall", mapOf("package" to app, "message" to msg))
+        }
         channel.setMethodCallHandler { call, result ->
             when (call.method) {
                 // Time since boot, including deep sleep. The user cannot change it.
@@ -89,9 +97,14 @@ class MainActivity : FlutterActivity() {
                     result.success(true)
                 }
                 "pinWidget" -> result.success(pinWidget())
-                "appInstalled" -> result.success(
-                    packageManager.getLaunchIntentForPackage(call.arguments as String) != null
-                )
+                "installedVersion" -> result.success(installedVersion(call.arguments as String))
+                "apkPackage" -> {
+                    val path = call.arguments as String
+                    Thread {
+                        val name = packageManager.getPackageArchiveInfo(path, 0)?.packageName
+                        runOnUiThread { result.success(name) }
+                    }.start()
+                }
                 "openApp" -> {
                     packageManager.getLaunchIntentForPackage(call.arguments as String)?.let { startActivity(it) }
                     result.success(true)
@@ -221,7 +234,9 @@ class MainActivity : FlutterActivity() {
                         false
                     }
                 )
-                "installApk" -> installApk(call.argument<String>("path"), result)
+                "installApk" -> installApk(
+                    call.argument<String>("path"), call.argument<String>("package"), result
+                )
                 else -> result.notImplemented()
             }
         }
@@ -232,7 +247,15 @@ class MainActivity : FlutterActivity() {
      * checks that it is signed with the same key as the installed app, so a
      * tampered file cannot replace it.
      */
-    private fun installApk(path: String?, result: MethodChannel.Result) {
+    private fun installedVersion(name: String): Long = try {
+        val info = packageManager.getPackageInfo(name, 0)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.longVersionCode
+        else @Suppress("DEPRECATION") info.versionCode.toLong()
+    } catch (e: PackageManager.NameNotFoundException) {
+        0L
+    }
+
+    private fun installApk(path: String?, app: String?, result: MethodChannel.Result) {
         if (path.isNullOrEmpty()) {
             result.success(false)
             return
@@ -243,7 +266,7 @@ class MainActivity : FlutterActivity() {
                 val file = File(path)
                 val installer = packageManager.packageInstaller
                 val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
-                params.setAppPackageName(packageName)
+                params.setAppPackageName(app ?: packageName)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     // Android 12+: no extra tap when it is allowed to update silently.
                     params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
@@ -260,7 +283,10 @@ class MainActivity : FlutterActivity() {
                     var flags = PendingIntent.FLAG_UPDATE_CURRENT
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) flags = flags or PendingIntent.FLAG_MUTABLE
                     val pending = PendingIntent.getBroadcast(
-                        this, id, Intent(this, InstallResultReceiver::class.java), flags
+                        this, id,
+                        Intent(this, InstallResultReceiver::class.java)
+                            .putExtra(InstallResultReceiver.APP, app),
+                        flags
                     )
                     session.commit(pending.intentSender)
                     ok = true
@@ -278,6 +304,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onDestroy() {
         installFailureListener = null
+        familyListener = null
         stopPreview()
         super.onDestroy()
     }

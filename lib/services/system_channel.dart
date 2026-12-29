@@ -11,6 +11,8 @@ class SystemChannel {
       StreamController<void>.broadcast();
   static final StreamController<String> _installFailed =
       StreamController<String>.broadcast();
+  static final StreamController<({String package, String? message})>
+      _familyInstall = StreamController.broadcast();
   static final StreamController<void> _volumeKey =
       StreamController<void>.broadcast();
   static bool _wired = false;
@@ -34,6 +36,12 @@ class SystemChannel {
     return _installFailed.stream;
   }
 
+  /// How installing one of our other apps ended; [message] is null on success.
+  static Stream<({String package, String? message})> get onFamilyInstall {
+    _wire();
+    return _familyInstall.stream;
+  }
+
   /// Fires when a preview finishes on its own (or fails after starting).
   static Stream<void> get onPreviewEnded {
     _wire();
@@ -46,6 +54,13 @@ class SystemChannel {
     _ch.setMethodCallHandler((call) async {
       if (call.method == 'previewEnded') _previewEnded.add(null);
       if (call.method == 'volumeKey') _volumeKey.add(null);
+      if (call.method == 'familyInstall') {
+        final m = call.arguments as Map;
+        _familyInstall.add((
+          package: m['package'] as String,
+          message: m['message'] as String?,
+        ));
+      }
       if (call.method == 'installFailed') {
         _installFailed.add((call.arguments as String?) ?? 'التثبيت منفعش.');
       }
@@ -168,10 +183,13 @@ class SystemChannel {
   }
 
   /// Hands the APK at [path] to Android's installer. True once it is queued.
-  static Future<bool> installApk(String path) async {
+  /// [package] is set when the file is one of our other apps.
+  static Future<bool> installApk(String path, {String? package}) async {
     _wire();
     try {
-      return await _ch.invokeMethod<bool>('installApk', {'path': path}) ?? false;
+      return await _ch.invokeMethod<bool>(
+              'installApk', {'path': path, 'package': package}) ??
+          false;
     } catch (_) {
       return false;
     }
@@ -250,11 +268,21 @@ class SystemChannel {
   /// launcher cannot do it from inside the app.
   static Future<bool> pinWidget() => _bool('pinWidget');
 
-  static Future<bool> appInstalled(String id) async {
+  /// The installed versionCode of one of our apps, 0 when it is not there.
+  static Future<int> installedVersion(String id) async {
     try {
-      return await _ch.invokeMethod<bool>('appInstalled', id) ?? false;
+      return await _ch.invokeMethod<int>('installedVersion', id) ?? 0;
     } catch (_) {
-      return false;
+      return 0;
+    }
+  }
+
+  /// The package name inside the APK file at [path].
+  static Future<String?> apkPackage(String path) async {
+    try {
+      return await _ch.invokeMethod<String>('apkPackage', path);
+    } catch (_) {
+      return null;
     }
   }
 

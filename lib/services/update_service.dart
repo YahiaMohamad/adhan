@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
+import 'apk_download.dart';
 import 'system_channel.dart';
 
 enum UpdatePhase {
@@ -216,32 +217,13 @@ class UpdateService {
           UpdateState(UpdatePhase.downloading, version: version, progress: 0);
       final dir = await getTemporaryDirectory();
       file = File('${dir.path}/adhan-update.apk');
-      if (await file.exists()) await file.delete();
 
       final client = http.Client();
       try {
-        final response = await client
-            .send(http.Request('GET', Uri.parse(url)))
-            .timeout(const Duration(seconds: 30));
-        if (response.statusCode != 200) {
-          throw Exception('HTTP ${response.statusCode}');
-        }
-        final total = response.contentLength ?? 0;
-        var received = 0;
-        final sink = file.openWrite();
-        try {
-          await for (final chunk in response.stream) {
-            sink.add(chunk);
-            received += chunk.length;
-            if (total > 0) {
-              state.value = UpdateState(UpdatePhase.downloading,
-                  version: version, progress: received / total);
-            }
-          }
-        } finally {
-          await sink.close();
-        }
-        if (total > 0 && received != total) throw Exception('incomplete');
+        await downloadApk(client, url, file, onProgress: (p) {
+          state.value = UpdateState(UpdatePhase.downloading,
+              version: version, progress: p);
+        });
       } finally {
         client.close();
       }

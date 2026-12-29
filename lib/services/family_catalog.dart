@@ -22,6 +22,36 @@ class FamilyApp {
   final bool visible;
 }
 
+/// The latest published release of one of our apps (versions.json).
+class AppVersion {
+  const AppVersion(this.versionCode, this.url, this.sha256);
+
+  final int versionCode;
+  final String url, sha256;
+
+  static const _ours = 'https://github.com/YahiaMohamad/';
+
+  /// Keyed by package name. Entries that are not from our own repositories are
+  /// left out; anything unreadable gives an empty map.
+  static Map<String, AppVersion> parse(String raw) {
+    final out = <String, AppVersion>{};
+    try {
+      (jsonDecode(raw) as Map<String, dynamic>).forEach((id, v) {
+        if (v is! Map) return;
+        final code = v['versionCode'], url = v['url'], sha = v['sha256'];
+        if (code is! int || url is! String || sha is! String) return;
+        // Uri folds "..", so a path cannot climb out of our account.
+        final u = Uri.tryParse(url)?.toString();
+        if (u == null || !u.startsWith(_ours)) return;
+        out[id] = AppVersion(code, u, sha);
+      });
+    } catch (_) {
+      return {};
+    }
+    return out;
+  }
+}
+
 class Catalog {
   const Catalog(this.publisher, this.about, this.apps);
   final String publisher, about;
@@ -78,6 +108,27 @@ class FamilyCatalog {
       final c = parse(utf8.decode(bytes));
       await _save('apps.json', bytes);
       return c;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Read and cached like apps.json. Empty when it was never reached.
+  static Future<Map<String, AppVersion>> localVersions() async {
+    try {
+      final f = await _cached('versions.json');
+      if (await f.exists()) return AppVersion.parse(await f.readAsString());
+    } catch (_) {}
+    return {};
+  }
+
+  static Future<Map<String, AppVersion>?> refreshVersions() async {
+    try {
+      final bytes = await _download('versions.json');
+      final v = AppVersion.parse(utf8.decode(bytes));
+      if (v.isEmpty) return null;
+      await _save('versions.json', bytes);
+      return v;
     } catch (_) {
       return null;
     }
