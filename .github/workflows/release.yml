@@ -82,8 +82,7 @@ jobs:
           tag_name: ${{ env.VERSION }}
           name: ميقات ${{ env.VERSION }}
           body: |
-            - حل مشكلة «تم حظر التطبيق» وقت التثبيت: شيلنا إذن قراية الإشعارات
-            - ملف واحد لكل الموبايلات
+            - التطبيق بيفتح أسرع بكتير
 
             حمّل miqat.apk
           files: build/app/outputs/flutter-apk/miqat.apk
