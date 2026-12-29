@@ -44,7 +44,7 @@ void main() {
     final f = (jsonDecode(day.body) as Map)['fields'] as Map;
     expect(f.keys.toSet(), {
       'app', 'date', 'uid', 'user', 'version', 'seconds', 'active',
-      'screens', 'counts', 'updatedAt'
+      'screens', 'counts', 'updatedAt', 'device'
     });
     expect(f['app'], {'stringValue': 'miqat'});
     expect(f['version'], {'integerValue': '25'});

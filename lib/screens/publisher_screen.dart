@@ -85,7 +85,7 @@ class _PublisherScreenState extends State<PublisherScreen>
                 ),
                 const SizedBox(height: 8),
                 Text(
-                    'بنعدّ أرقام استخدام من غير أسماء ولا محتوى، عشان نحسّن التطبيق.',
+                    'بنعدّ أرقام استخدام ونوع الموبايل من غير أسماء ولا محتوى، عشان نحسّن التطبيق.',
                     style: text.bodySmall),
                 const SizedBox(height: 20),
                 Text('تطبيقاتنا التانية',

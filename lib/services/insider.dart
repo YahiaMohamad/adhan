@@ -30,6 +30,7 @@ class Insider {
   static SharedPreferences? _prefs;
   static int _version = 0;
   static String _device = '';
+  static String _phone = '';
   static String _screen = 'main';
   static final Stopwatch _clock = Stopwatch()..start();
   static int? _since; // null = not in front of the user
@@ -290,10 +291,18 @@ class Insider {
         'counts': counts,
         'updatedAt': DateTime.now().millisecondsSinceEpoch,
       };
-      final r = await client.patch(
+      if (_phone.isEmpty) _phone = await SystemChannel.phoneId();
+      final phone = {
+        if (_phone.isNotEmpty) 'did': _phone,
+        if (_device.isNotEmpty) 'device': _cut(_device, 100),
+      };
+      Future<http.Response> write(Map<String, Object?> d) => client.patch(
           Uri.parse('$_docs/usage/${_app}_${date}_$uid'),
           headers: _auth(token),
-          body: jsonEncode(fields(doc)));
+          body: jsonEncode(fields(d)));
+      var r = await write({...doc, ...phone});
+      // Older rules refuse the phone fields; the numbers still have to arrive.
+      if (r.statusCode == 403) r = await write(doc);
       if (r.statusCode == 200) _sent(key, day['stamp'] as int? ?? 0);
     }
     final old = p.getKeys().where((k) => k.startsWith('insider_day_')).toList()

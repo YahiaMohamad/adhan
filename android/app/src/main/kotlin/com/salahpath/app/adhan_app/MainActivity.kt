@@ -118,6 +118,10 @@ class MainActivity : FlutterActivity() {
                     )
                 }
                 "takeUsage" -> result.success(Usage.take(this))
+                "phoneId" -> Thread {
+                    val id = FamilyId.get(applicationContext)
+                    runOnUiThread { result.success(id) }
+                }.start()
                 "pickImage" -> pickImage(result)
                 "googleSignIn" -> GoogleAccount.signIn(this, call.arguments as? String ?: "", result)
                 "googleSignOut" -> {

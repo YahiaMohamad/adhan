@@ -278,6 +278,15 @@ class SystemChannel {
     }
   }
 
+  /// A random id shared by our apps on this phone (FamilyId.kt).
+  static Future<String> phoneId() async {
+    try {
+      return await _ch.invokeMethod<String>('phoneId') ?? '';
+    } catch (_) {
+      return '';
+    }
+  }
+
   /// Adhan counts kept by the phone side since the last call.
   static Future<Map<String, int>> takeUsage() async {
     try {

@@ -26,6 +26,7 @@
     <package android:name="com.tathbeet.app"/>
     <package android:name="com.mashhood.app"/>
     <package android:name="com.salahpath.app.azkar"/>
+    <package android:name="com.mithqal.app"/>
     <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent>
   </queries>
   <application
@@ -79,5 +80,10 @@
     <meta-data
         android:name="flutterEmbedding"
         android:value="2"/>
+    <!-- رقم الموبايل المشترك بين تطبيقاتنا؛ بيرد على تطبيقاتنا بس (FamilyId.kt) -->
+    <provider
+        android:name=".FamilyId"
+        android:authorities="${applicationId}.family"
+        android:exported="true"/>
   </application>
 </manifest>
