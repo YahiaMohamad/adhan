@@ -173,6 +173,40 @@ def publisher():
         scroll(-1500)
 
 
+def family():
+    """Downloads and installs one of our other apps from its card."""
+    shell(f'appops set {PKG} REQUEST_INSTALL_PACKAGES allow')
+    shell(f'am force-stop {PKG}')
+    launch()
+    time.sleep(8)
+    tap('بعدين', tries=1)
+    tap('الإعدادات', wait=3)
+    for _ in range(5):
+        if find('عن الناشر'):
+            break
+        scroll(700)
+    tap('عن الناشر', wait=10)
+    for _ in range(6):
+        if find('نزّل'):
+            break
+        scroll(700)
+    shot('23_family_get')
+    before = shell('pm list packages')
+    shell('logcat -c')
+    tap('نزّل', wait=1)
+    shot('24_family_downloading', 0)
+    for _ in range(40):
+        if find('Install') or find('ماكملش'):
+            break
+        time.sleep(3)
+    shot('25_family_installer')
+    tap('Install', wait=25)
+    tap('Done', tries=1)
+    shot('26_family_after', 5)
+    added = set(shell('pm list packages').split()) - set(before.split())
+    print('FAMILY installed', sorted(added), flush=True)
+
+
 def readiness():
     for _ in range(3):
         if find('جاهزية الأذان'):
@@ -269,7 +303,7 @@ if os.environ.get('ONLY') == 'widget':
 for name, fn in [('onboarding', onboarding), ('home', home), ('settings', settings), ('publisher', publisher),
                  ('readiness', readiness), ('ringing', ringing),
                  ('notification', notification), ('widget', widget),
-                 ('lockscreen', lockscreen), ('speed', speed)]:
+                 ('lockscreen', lockscreen), ('speed', speed), ('family', family)]:
     step(name, fn)
 
 open(f'{OUT}/crash.txt', 'w').write(shell('logcat -d -b crash | tail -80'))
