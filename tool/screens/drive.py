@@ -30,6 +30,14 @@ def nodes():
         d = re.search(r' content-desc="([^"]*)"', n).group(1)
         b = list(map(int, re.findall(r'\d+', re.search(r'bounds="([^"]*)"', n).group(1))))
         res.append((t + ' ' + d, b))
+    # The emulator's own launcher sometimes hangs; its dialog blocks everything.
+    if any("isn't responding" in s for s, _ in res):
+        for s, b in res:
+            if s.strip() == 'Wait':
+                shell(f'input tap {(b[0] + b[2]) // 2} {(b[1] + b[3]) // 2}')
+                time.sleep(3)
+                launch()
+                time.sleep(3)
     return res
 
 
