@@ -280,7 +280,9 @@ def widget():
         scroll(600)
     shell('logcat -c')
     print('BUTTON', find('ضيف ويدجت'), flush=True)
-    # The label belongs to the whole card; the widget row is its lower half.
+    # The label belongs to the whole card; the widget row is its lower half,
+    # so the whole card has to be on screen.
+    scroll(450)
     b = find('ضيف ويدجت')
     shell(f'input tap {(b[0] + b[2]) // 2} {b[3] - 90}')
     time.sleep(1)

@@ -259,6 +259,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
               builder: (context, mode, _) => SegmentedButton<ThemeMode>(
                 showSelectedIcon: false,
                 direction: vertical ? Axis.vertical : Axis.horizontal,
+                // Stacked on large fonts; the pill shape would cut the text.
+                style: vertical
+                    ? SegmentedButton.styleFrom(
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16)))
+                    : null,
                 segments: const [
                   ButtonSegment(
                       value: ThemeMode.system, label: Text('زي الموبايل')),

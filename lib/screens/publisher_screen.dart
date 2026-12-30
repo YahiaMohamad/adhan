@@ -136,7 +136,11 @@ class _AppCard extends StatelessWidget {
         padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
-            _CatalogImage(path: app.icon, width: 52, height: 52),
+            _CatalogImage(
+                key: ValueKey(app.icon),
+                path: app.icon,
+                width: 52,
+                height: 52),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -165,7 +169,8 @@ class _AppCard extends StatelessWidget {
                       padding: const EdgeInsetsDirectional.only(end: 8),
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(12),
-                        child: _CatalogImage(path: s, height: 260),
+                        child: _CatalogImage(
+                            key: ValueKey(s), path: s, height: 260),
                       ),
                     ),
                 ],
