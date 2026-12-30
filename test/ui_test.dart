@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:adhan_app/models/muadhin.dart';
 import 'package:adhan_app/screens/home_screen.dart';
+import 'package:adhan_app/screens/publisher_screen.dart';
 import 'package:adhan_app/screens/settings_screen.dart';
 import 'package:adhan_app/services/download_service.dart';
 import 'package:adhan_app/theme/app_theme.dart';
@@ -83,6 +84,31 @@ void main() {
     expect(find.byIcon(Icons.settings_outlined), findsNothing);
     expect(find.byTooltip('ابعت رأيك أو مشكلة'), findsOneWidget);
     expect(t.getTopLeft(find.text('تطبيقاتنا')).dy, lessThan(200));
+    await close(t);
+  });
+
+  testWidgets('the publisher comes first on its page, not on our apps',
+      (t) async {
+    // The catalog is read from disk and the bundle: give real IO a moment.
+    Future<void> load() async {
+      for (var i = 0; i < 5; i++) {
+        await t.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 100)));
+        await t.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    await show(t, const PublisherScreen(title: 'عن الناشر'));
+    await load();
+    final who = find.textContaining('يحيى محمد');
+    expect(who, findsOneWidget);
+    expect(t.getTopLeft(who).dy, lessThan(200));
+    expect(find.textContaining('بنعدّ أرقام'), findsNothing);
+    await close(t);
+    await show(t, const PublisherScreen());
+    await load();
+    expect(find.text('تثبيت'), findsOneWidget);
+    expect(find.textContaining('يحيى محمد'), findsNothing);
     await close(t);
   });
 

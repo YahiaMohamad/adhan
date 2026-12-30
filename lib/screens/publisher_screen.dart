@@ -97,18 +97,21 @@ class _PublisherScreenState extends State<PublisherScreen>
               padding: EdgeInsets.fromLTRB(
                   16, 8, 16, 24 + MediaQuery.viewPaddingOf(context).bottom),
               children: [
+                // «عن الناشر» says who first; «تطبيقاتنا» is the cards only.
+                if (widget.title == 'عن الناشر') ...[
+                  Text(c.publisher,
+                      style: text.titleLarge
+                          ?.copyWith(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 4),
+                  Text(c.about, style: text.bodyLarge),
+                  const SizedBox(height: 16),
+                ],
                 for (final a in c.apps)
                   _AppCard(
                       key: ValueKey(a.id),
                       app: a,
                       installed: _installed[a.id] ?? 0,
                       latest: _versions[a.id]),
-                const SizedBox(height: 12),
-                Text(c.publisher,
-                    style: text.titleLarge
-                        ?.copyWith(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 4),
-                Text(c.about, style: text.bodyLarge),
               ],
             ),
     );
