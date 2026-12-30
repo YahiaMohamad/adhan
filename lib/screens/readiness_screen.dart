@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../services/alarm_service.dart';
 import '../services/permissions_service.dart';
 import '../services/system_channel.dart';
+import '../services/time_service.dart';
+import '../widgets/app_bar_actions.dart';
 import '../widgets/muadhin_sheet.dart';
 
 /// Everything the adhan needs from the phone, each checked for real by the
@@ -69,6 +71,22 @@ class _ReadinessScreenState extends State<ReadinessScreen>
     _refresh();
   }
 
+  bool _syncing = false;
+
+  Future<void> _sync() async {
+    setState(() => _syncing = true);
+    final r = await TimeService.sync();
+    if (r != null) await AlarmService.scheduleDailyPrayers();
+    if (!mounted) return;
+    setState(() => _syncing = false);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+          content: Text(r != null
+              ? 'الساعة اتظبطت.'
+              : 'محتاج نت عشان تتظبط. جرّب لما يكون فيه.')));
+  }
+
   Future<void> _test() async {
     final ok = await AlarmService.scheduleTestAdhan(seconds: 10);
     if (!mounted) return;
@@ -99,7 +117,9 @@ class _ReadinessScreenState extends State<ReadinessScreen>
     final ready = s != null && checks.every((c) => c);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('جاهزية الأذان')),
+      appBar: AppBar(
+          title: const Text('جاهزية الأذان'),
+          actions: const [FeedbackButton()]),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
         children: [
@@ -134,8 +154,8 @@ class _ReadinessScreenState extends State<ReadinessScreen>
             icon: Icons.record_voice_over_rounded,
             title: 'صوت الأذان',
             ok: _hasAudio,
-            okText: 'المؤذن متحمّل',
-            body: 'اختار المؤذن مرة واحدة، وبعدها بيشتغل من غير نت.',
+            okText: 'المؤذن على موبايلك',
+            body: 'اختار المؤذن ونزّل صوته.',
             button: 'اختار المؤذن',
             onPressed: _pickVoice,
           ),
@@ -236,6 +256,21 @@ class _ReadinessScreenState extends State<ReadinessScreen>
                   ]),
                 ],
               ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.schedule_rounded),
+              title: const Text('ظبط الساعة من النت'),
+              subtitle: const Text('بيحصل لوحده. دوس لو عايز دلوقتي.'),
+              trailing: _syncing
+                  ? const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(strokeWidth: 2.5))
+                  : const Icon(Icons.sync_rounded),
+              onTap: _syncing ? null : _sync,
             ),
           ),
           const SizedBox(height: 14),

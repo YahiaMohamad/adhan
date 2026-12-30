@@ -2,6 +2,9 @@
 /// separate Fajr adhan (with "الصلاة خير من النوم").
 class Muadhin {
   final String id;
+
+  /// Both recordings together, for showing before a download.
+  final int bytes;
   final String nameArabic;
   final String description;
   final String group;
@@ -10,6 +13,7 @@ class Muadhin {
 
   const Muadhin({
     required this.id,
+    required this.bytes,
     required this.nameArabic,
     required this.description,
     required this.group,
@@ -35,6 +39,7 @@ class Muadhin {
   static const List<Muadhin> defaultList = [
     Muadhin(
       id: 'qatami',
+      bytes: 4320432,
       nameArabic: 'ناصر القطامي',
       description: 'الفجر بصوت الحرم المدني',
       group: modern,
@@ -43,6 +48,7 @@ class Muadhin {
     ),
     Muadhin(
       id: 'qatami2',
+      bytes: 4880915,
       nameArabic: 'ناصر القطامي (أداء تاني)',
       description: 'الفجر بصوت الحرم المدني',
       group: modern,
@@ -51,6 +57,7 @@ class Muadhin {
     ),
     Muadhin(
       id: 'alafasy',
+      bytes: 6622232,
       nameArabic: 'مشاري العفاسي',
       description: 'الفجر بصوته',
       group: modern,
@@ -59,6 +66,7 @@ class Muadhin {
     ),
     Muadhin(
       id: 'dosari',
+      bytes: 5762491,
       nameArabic: 'ياسر الدوسري',
       description: 'الفجر بصوته',
       group: modern,
@@ -67,6 +75,7 @@ class Muadhin {
     ),
     Muadhin(
       id: 'rifaat',
+      bytes: 4034966,
       nameArabic: 'محمد رفعت',
       description: 'الفجر بصوت الحرم المدني',
       group: egyptian,
@@ -75,6 +84,7 @@ class Muadhin {
     ),
     Muadhin(
       id: 'abdelbasit',
+      bytes: 5777668,
       nameArabic: 'عبد الباسط عبد الصمد',
       description: 'الفجر بصوته',
       group: egyptian,
@@ -83,6 +93,7 @@ class Muadhin {
     ),
     Muadhin(
       id: 'minshawi',
+      bytes: 5794992,
       nameArabic: 'محمد صديق المنشاوي',
       description: 'الفجر بصوت الحرم المدني',
       group: egyptian,
@@ -91,6 +102,7 @@ class Muadhin {
     ),
     Muadhin(
       id: 'husary',
+      bytes: 5703877,
       nameArabic: 'محمود خليل الحصري',
       description: 'الفجر بصوت الحرم المدني',
       group: egyptian,
@@ -99,6 +111,7 @@ class Muadhin {
     ),
     Muadhin(
       id: 'mostafa',
+      bytes: 5109539,
       nameArabic: 'مصطفى إسماعيل',
       description: 'الفجر بصوت الحرم المدني',
       group: egyptian,
@@ -107,6 +120,7 @@ class Muadhin {
     ),
     Muadhin(
       id: 'banna',
+      bytes: 4797741,
       nameArabic: 'محمود علي البنا',
       description: 'الفجر بصوت الحرم المدني',
       group: egyptian,
@@ -115,6 +129,7 @@ class Muadhin {
     ),
     Muadhin(
       id: 'naqshbandi',
+      bytes: 3481379,
       nameArabic: 'سيد النقشبندي',
       description: 'الفجر بصوت الحرم المدني',
       group: egyptian,
@@ -123,6 +138,7 @@ class Muadhin {
     ),
     Muadhin(
       id: 'toubar',
+      bytes: 5833961,
       nameArabic: 'نصر الدين طوبار',
       description: 'الفجر بصوته',
       group: egyptian,
@@ -131,6 +147,7 @@ class Muadhin {
     ),
     Muadhin(
       id: 'egypt',
+      bytes: 4150869,
       nameArabic: 'الأذان المصري',
       description: 'الفجر بصوت الحرم المدني',
       group: egyptian,
@@ -139,6 +156,7 @@ class Muadhin {
     ),
     Muadhin(
       id: 'maquah',
+      bytes: 3658053,
       nameArabic: 'أذان الحرم المكي',
       description: 'من المسجد الحرام',
       group: mosques,
@@ -147,6 +165,7 @@ class Muadhin {
     ),
     Muadhin(
       id: 'madina',
+      bytes: 4040889,
       nameArabic: 'أذان الحرم النبوي',
       description: 'من المسجد النبوي',
       group: mosques,
@@ -155,6 +174,7 @@ class Muadhin {
     ),
     Muadhin(
       id: 'quds',
+      bytes: 4887598,
       nameArabic: 'أذان القدس',
       description: 'من المسجد الأقصى',
       group: mosques,

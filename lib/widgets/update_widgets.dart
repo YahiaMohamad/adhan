@@ -16,8 +16,8 @@ class UpdateTile extends StatelessWidget {
     return ValueListenableBuilder<UpdateState>(
       valueListenable: UpdateService.state,
       builder: (context, s, _) {
-        final cur = arDigits(currentVersion);
-        String title = 'دوّر على تحديث';
+        final cur = currentVersion;
+        String title = 'شوف لو فيه تحديث';
         String subtitle = 'الإصدار الحالي $cur';
         Color? subtitleColor;
         Widget trailing = const Icon(Icons.system_update_rounded);
@@ -37,7 +37,7 @@ class UpdateTile extends StatelessWidget {
           case UpdatePhase.needsPermission:
           case UpdatePhase.downloading:
           case UpdatePhase.installing:
-            title = 'نسخة جديدة ${arDigits(s.version ?? '')}';
+            title = 'نسخة جديدة ${s.version ?? ''}';
             subtitle = 'دوس هنا لتفاصيل التحديث';
             trailing = Icon(Icons.download_rounded, color: scheme.primary);
             onTap = () => showUpdateSheet(context);
@@ -142,26 +142,31 @@ class UpdateBanner extends StatelessWidget {
                       ],
                     ),
                   ),
-                  if (available) ...[
-                    TextButton(
-                      onPressed: () =>
-                          UpdateService.postponed.value = s.version,
-                      style: TextButton.styleFrom(
-                          foregroundColor: scheme.onSecondaryContainer),
-                      child: const Text('بعدين'),
-                    ),
-                    FilledButton(
-                      style: FilledButton.styleFrom(
-                          minimumSize: const Size(80, 42),
-                          padding: const EdgeInsets.symmetric(horizontal: 16)),
-                      onPressed: () {
-                        UpdateService.install();
-                        showUpdateSheet(context);
-                      },
-                      child: const Text('حدّث'),
-                    ),
-                  ],
                 ]),
+                if (available)
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: Wrap(spacing: 8, children: [
+                      TextButton(
+                        onPressed: () =>
+                            UpdateService.postponed.value = s.version,
+                        style: TextButton.styleFrom(
+                            foregroundColor: scheme.onSecondaryContainer),
+                        child: const Text('بعدين'),
+                      ),
+                      FilledButton(
+                        style: FilledButton.styleFrom(
+                            minimumSize: const Size(80, 42),
+                            padding:
+                                const EdgeInsets.symmetric(horizontal: 16)),
+                        onPressed: () {
+                          UpdateService.install();
+                          showUpdateSheet(context);
+                        },
+                        child: const Text('حدّث دلوقتي'),
+                      ),
+                    ]),
+                  ),
                 if (s.phase == UpdatePhase.downloading)
                   Padding(
                     padding: const EdgeInsets.only(top: 10, left: 6, right: 6),
@@ -206,7 +211,7 @@ class _UpdateSheet extends StatelessWidget {
         String body = '';
         Widget? extra;
         final buttons = <Widget>[];
-        final v = arDigits(s.version ?? '');
+        final v = s.version ?? '';
 
         switch (s.phase) {
           case UpdatePhase.available:

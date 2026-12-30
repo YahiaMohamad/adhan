@@ -326,6 +326,15 @@ class SystemChannel {
     }
   }
 
+  /// A PNG as a small base64 JPEG, or null.
+  static Future<String?> shrinkImage(Uint8List png) async {
+    try {
+      return await _ch.invokeMethod<String>('shrinkImage', png);
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// A picked picture as a small base64 JPEG, or null.
   static Future<String?> pickImage() async {
     try {

@@ -1,12 +1,19 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
 import '../models/muadhin.dart';
 
+/// What of a voice is on the phone.
+enum VoiceFiles { none, partial, all }
+
 class DownloadService {
+  @visibleForTesting
+  static http.Client Function() newClient = http.Client.new;
+
   static Future<Directory> _audioDir() async {
     final base = await getApplicationDocumentsDirectory();
     final dir = Directory('${base.path}/adhan_audio');
@@ -46,12 +53,49 @@ class DownloadService {
     }
   }
 
+  /// What is downloading now (voice id to 0..1). It lives here, not in a
+  /// screen, so it goes on when the list is closed.
+  static final progress = ValueNotifier<Map<String, double>>(const {});
+
+  static final _clients = <String, http.Client>{};
+  static final _running = <String, Future<void>>{};
+
+  static void _report(String id, double? value) {
+    final map = {...progress.value};
+    value == null ? map.remove(id) : map[id] = value;
+    progress.value = map;
+  }
+
+  /// «وقّف»: what already arrived whole is kept.
+  static void stop(String id) => _clients.remove(id)?.close();
+
+  /// How much of a voice is on the phone, read from the files themselves.
+  static Future<VoiceFiles> filesOf(Muadhin m) async {
+    final n = (await downloadedPath(m.fileName) != null ? 1 : 0) +
+        (await downloadedPath(m.fajrFileName) != null ? 1 : 0);
+    return switch (n) {
+      0 => VoiceFiles.none,
+      1 => VoiceFiles.partial,
+      _ => VoiceFiles.all,
+    };
+  }
+
   /// Downloads the normal and the Fajr recording. Progress runs 0..1 over both.
-  static Future<void> downloadBoth(Muadhin m,
-      {void Function(double)? onProgress}) async {
-    await _download(m.downloadUrl, m.fileName, (p) => onProgress?.call(p * 0.5));
-    await _download(
-        m.fajrDownloadUrl, m.fajrFileName, (p) => onProgress?.call(0.5 + p * 0.5));
+  /// Asking again while it runs joins the same download.
+  static Future<void> downloadBoth(Muadhin m) =>
+      _running[m.id] ??= _both(m).whenComplete(() {
+        _running.remove(m.id);
+        _clients.remove(m.id)?.close();
+        _report(m.id, null);
+      });
+
+  static Future<void> _both(Muadhin m) async {
+    final client = _clients[m.id] = newClient();
+    _report(m.id, 0);
+    await _download(client, m.downloadUrl, m.fileName,
+        (p) => _report(m.id, p * 0.5));
+    await _download(client, m.fajrDownloadUrl, m.fajrFileName,
+        (p) => _report(m.id, 0.5 + p * 0.5));
   }
 
   static Future<bool> _looksLikeMp3(File f) async {
@@ -79,8 +123,8 @@ class DownloadService {
     }
   }
 
-  static Future<String> _download(
-      String url, String name, void Function(double) onProgress) async {
+  static Future<String> _download(http.Client client, String url, String name,
+      void Function(double) onProgress) async {
     final existing = await downloadedPath(name);
     if (existing != null) {
       onProgress(1);
@@ -89,7 +133,6 @@ class DownloadService {
     final dir = await _audioDir();
     final file = File('${dir.path}/$name');
     final tmp = File('${file.path}.part');
-    final client = http.Client();
     try {
       final response = await client
           .send(http.Request('GET', Uri.parse(url)))
@@ -120,8 +163,6 @@ class DownloadService {
     } catch (_) {
       if (await tmp.exists()) await tmp.delete();
       rethrow;
-    } finally {
-      client.close();
     }
   }
 }

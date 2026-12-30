@@ -136,6 +136,13 @@ class MainActivity : FlutterActivity() {
                     runOnUiThread { result.success(id) }
                 }.start()
                 "pickImage" -> pickImage(result)
+                "shrinkImage" -> {
+                    val png = call.arguments as ByteArray
+                    Thread {
+                        val text = Usage.shrink(png)
+                        runOnUiThread { result.success(text) }
+                    }.start()
+                }
                 "googleSignIn" -> GoogleAccount.signIn(this, call.arguments as? String ?: "", result)
                 "googleSignOut" -> {
                     GoogleAccount.signOut(this)

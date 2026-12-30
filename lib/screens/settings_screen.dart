@@ -6,27 +6,20 @@ import '../models/muadhin.dart';
 import '../services/account.dart';
 import '../services/alarm_service.dart';
 import '../services/download_service.dart';
-import '../services/format.dart';
 import '../services/settings_service.dart';
 import '../services/system_channel.dart';
-import '../services/time_service.dart';
+import '../theme/app_theme.dart';
 import '../widgets/alarm_volume_bar.dart';
+import '../widgets/app_bar_actions.dart';
 import '../widgets/muadhin_sheet.dart';
 import '../widgets/update_widgets.dart';
 import 'diag_screen.dart';
-import 'feedback_screen.dart';
+import 'help_screen.dart';
 import 'publisher_screen.dart';
 import 'readiness_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({
-    super.key,
-    required this.themeMode,
-    required this.onThemeModeChanged,
-  });
-
-  final ThemeMode themeMode;
-  final ValueChanged<ThemeMode> onThemeModeChanged;
+  const SettingsScreen({super.key});
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -34,7 +27,6 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   Muadhin? _muadhin;
-  bool _syncing = false;
   StreamSubscription<void>? _endedSub;
 
   /// 'normal' or 'fajr' while a preview is playing, else null.
@@ -87,7 +79,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (!mounted) return;
     if (!ok) {
       setState(() => _previewing = null);
-      _snack('المعاينة مش راضية تشتغل. لازم المؤذن يكون متحمّل أو يكون فيه نت.');
+      _snack('محتاج نت عشان تسمعه. جرّب لما يكون فيه.');
     }
   }
 
@@ -138,35 +130,41 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  Future<void> _sync() async {
-    setState(() => _syncing = true);
-    final r = await TimeService.sync();
-    if (r != null) await AlarmService.scheduleDailyPrayers();
-    if (!mounted) return;
-    setState(() => _syncing = false);
-    _snack(r != null
-        ? 'اتظبطت الساعة من النت.'
-        : 'مفيش نت دلوقتي، فالتطبيق ماشي على ساعة الموبايل.');
-  }
-
-  String _syncSubtitle() {
-    final last = TimeService.lastSync;
-    if (last == null) return 'لسه متظبطتش من النت';
-    return 'آخر مرة: ${arDigits('${last.day}/${last.month}')}، ${clock12(last)}';
-  }
+  void _open(Widget page) => Navigator.of(context)
+      .push(MaterialPageRoute<void>(builder: (_) => page));
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final text = Theme.of(context).textTheme;
     const divider = Divider(indent: 18, endIndent: 18);
 
-    return ListView(
+    final vertical = MediaQuery.textScalerOf(context).scale(14) > 18;
+
+    return Scaffold(
+      appBar: AppBar(
+          title: const Text('الإعدادات'), actions: const [FeedbackButton()]),
+      body: ListView(
       padding: EdgeInsets.fromLTRB(
-          20, 14, 20, 28 + 80 + MediaQuery.viewPaddingOf(context).bottom),
+          16, 8, 16, 24 + MediaQuery.viewPaddingOf(context).bottom),
       children: [
-        Text('الإعدادات',
-            style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+        IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Expanded(
+              child: _TopCard(
+                icon: Icons.chat_bubble_outline,
+                label: 'ابعت رأيك',
+                onTap: () => openFeedback(context),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _TopCard(
+                icon: Icons.apps_rounded,
+                label: 'تطبيقاتنا',
+                onTap: () => _open(const PublisherScreen()),
+              ),
+            ),
+          ]),
+        ),
         const SizedBox(height: 18),
         const _SectionLabel('الأذان'),
         Card(
@@ -211,14 +209,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
         AlarmVolumeBar(active: _previewing != null),
         const SizedBox(height: 10),
         Card(
-          child: ListTile(
-            leading: const Icon(Icons.verified_user_outlined),
-            title: const Text('جاهزية الأذان'),
-            subtitle: const Text('اتأكد إن الموبايل مش هيمنع الأذان، وجرّبه'),
-            trailing: const Icon(Icons.chevron_left_rounded),
-            onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const ReadinessScreen())),
-          ),
+          child: Column(children: [
+            _PageTile(
+              icon: Icons.verified_user_outlined,
+              title: 'جاهزية الأذان',
+              subtitle: 'اتأكد إن الموبايل مش هيمنع الأذان، وجرّبه',
+              onTap: () => _open(const ReadinessScreen()),
+            ),
+            divider,
+            _PageTile(
+              icon: Icons.receipt_long_rounded,
+              title: 'تقرير الأذان',
+              subtitle: 'رنّ امتى، ولو فاتك إيه اللي منعه',
+              onTap: () => _open(const DiagScreen()),
+            ),
+          ]),
         ),
         const SizedBox(height: 18),
         const _SectionLabel('على شاشة موبايلك'),
@@ -249,87 +254,115 @@ class _SettingsScreenState extends State<SettingsScreen> {
         Card(
           child: Padding(
             padding: const EdgeInsets.all(14),
-            child: SegmentedButton<ThemeMode>(
-              showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: ThemeMode.light, label: Text('فاتح')),
-                ButtonSegment(value: ThemeMode.dark, label: Text('داكن')),
-                ButtonSegment(value: ThemeMode.system, label: Text('النظام')),
-              ],
-              selected: {widget.themeMode},
-              onSelectionChanged: (s) => widget.onThemeModeChanged(s.first),
+            child: ValueListenableBuilder<ThemeMode>(
+              valueListenable: AppTheme.mode,
+              builder: (context, mode, _) => SegmentedButton<ThemeMode>(
+                showSelectedIcon: false,
+                direction: vertical ? Axis.vertical : Axis.horizontal,
+                segments: const [
+                  ButtonSegment(
+                      value: ThemeMode.system, label: Text('زي الموبايل')),
+                  ButtonSegment(value: ThemeMode.light, label: Text('فاتح')),
+                  ButtonSegment(value: ThemeMode.dark, label: Text('غامق')),
+                ],
+                selected: {mode},
+                onSelectionChanged: (s) {
+                  AppTheme.mode.value = s.first;
+                  SettingsService.setThemeMode(s.first);
+                },
+              ),
             ),
           ),
         ),
-        const SizedBox(height: 18),
-        const _SectionLabel('الساعة'),
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.public_rounded),
-            title: const Text('ظبط الساعة من النت'),
-            subtitle: Text(_syncSubtitle()),
-            trailing: _syncing
-                ? const SizedBox(
-                    width: 22, height: 22,
-                    child: CircularProgressIndicator(strokeWidth: 2.5))
-                : const Icon(Icons.sync_rounded),
-            onTap: _syncing ? null : _sync,
-          ),
-        ),
-        const SizedBox(height: 18),
-        const _SectionLabel('التطبيق'),
-        Card(child: UpdateTile(currentVersion: _version)),
         if (Account.enabled) ...[
-          const SizedBox(height: 10),
+          const SizedBox(height: 18),
+          const _SectionLabel('الحساب'),
           Card(
             child: ListTile(
               leading: const Icon(Icons.account_circle_outlined),
-              title: Text(_email == null ? 'ادخل بحساب جوجل' : 'اخرج من الحساب'),
-              subtitle: Text(_email ?? 'اختياري، الأذان شغال من غيره'),
+              title: Text(_email ?? 'ادخل بحساب جوجل'),
+              subtitle: Text(_email == null
+                  ? 'عشان نوصلك لو اشتكيت أو طلبت حاجة'
+                  : 'اخرج من الحساب'),
               onTap: _toggleAccount,
             ),
           ),
         ],
-        const SizedBox(height: 10),
+        const SizedBox(height: 18),
+        const _SectionLabel('التطبيق'),
         Card(
-          child: ListTile(
-            leading: const Icon(Icons.info_outline_rounded),
-            title: const Text('عن الناشر'),
-            subtitle: const Text('احنا مين، وتطبيقاتنا التانية'),
-            trailing: const Icon(Icons.chevron_left_rounded),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                builder: (_) => const PublisherScreen())),
-          ),
+          child: Column(children: [
+            UpdateTile(currentVersion: _version),
+            divider,
+            _PageTile(
+              icon: Icons.help_outline_rounded,
+              title: 'اشرح لي التطبيق',
+              onTap: () => _open(const HelpScreen()),
+            ),
+            divider,
+            _PageTile(
+              icon: Icons.info_outline_rounded,
+              title: 'عن الناشر',
+              onTap: () => _open(const PublisherScreen(title: 'عن الناشر')),
+            ),
+          ]),
         ),
-        const SizedBox(height: 10),
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.rate_review_outlined),
-            title: const Text('ابعت رأيك أو مشكلة'),
-            subtitle: const Text('بيوصلنا على طول'),
-            trailing: const Icon(Icons.chevron_left_rounded),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                builder: (_) => const FeedbackScreen())),
-          ),
-        ),
-        const SizedBox(height: 10),
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.receipt_long_rounded),
-            title: const Text('تقرير الأذان'),
-            subtitle: const Text('رنّ امتى، ولو فاتك إيه اللي منعه'),
-            trailing: const Icon(Icons.chevron_left_rounded),
-            onTap: () => Navigator.of(context)
-                .push(MaterialPageRoute<void>(builder: (_) => const DiagScreen())),
-          ),
-        ),
-        const SizedBox(height: 26),
-        Text('ميقات · الإصدار ${arDigits(_version)}',
-            textAlign: TextAlign.center,
-            style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
       ],
+      ),
     );
   }
+}
+
+/// One of the two cards that are always first.
+class _TopCard extends StatelessWidget {
+  const _TopCard(
+      {required this.icon, required this.label, required this.onTap});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Card(
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Icon(icon, color: Theme.of(context).colorScheme.primary),
+              const SizedBox(height: 8),
+              Text(label,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleSmall
+                      ?.copyWith(fontWeight: FontWeight.w700)),
+            ]),
+          ),
+        ),
+      );
+}
+
+/// A row that opens a page: the arrow points forward (left in Arabic).
+class _PageTile extends StatelessWidget {
+  const _PageTile(
+      {required this.icon,
+      required this.title,
+      required this.onTap,
+      this.subtitle});
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+        leading: Icon(icon),
+        title: Text(title),
+        subtitle: subtitle == null ? null : Text(subtitle!),
+        trailing: const Icon(Icons.chevron_right_rounded),
+        onTap: onTap,
+      );
 }
 
 class _SectionLabel extends StatelessWidget {

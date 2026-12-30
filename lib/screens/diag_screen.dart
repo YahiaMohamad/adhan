@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../services/system_channel.dart';
+import '../widgets/app_bar_actions.dart';
 
 /// What the phone did with the app: closes, rings, stops. For finding out why
 /// an adhan was missed.
@@ -29,7 +30,9 @@ class _DiagScreenState extends State<DiagScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('تقرير الأذان')),
+      appBar: AppBar(
+          title: const Text('تقرير الأذان'),
+          actions: const [FeedbackButton()]),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         const Text('التقرير ده بيوضّح الأذان رنّ امتى وإيه اللي ممكن يكون منعه.',
             style: TextStyle(height: 1.6)),

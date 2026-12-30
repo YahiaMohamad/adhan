@@ -18,6 +18,9 @@ class AppTheme {
 
   static const Color seed = Brand.green;
 
+  /// The chosen appearance; the app and the settings page both follow it.
+  static final mode = ValueNotifier<ThemeMode>(ThemeMode.system);
+
   static ThemeData get light => _build(Brightness.light);
   static ThemeData get dark => _build(Brightness.dark);
 

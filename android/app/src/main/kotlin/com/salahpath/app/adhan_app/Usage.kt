@@ -29,6 +29,26 @@ object Usage {
     }
 
     /** A screenshot shrunk to a JPEG small enough for the feedback document. */
+    /** The screen the person was on, as the same small JPEG. */
+    fun shrink(png: ByteArray): String? = try {
+        encode(BitmapFactory.decodeByteArray(png, 0, png.size)!!)
+    } catch (e: Exception) {
+        null
+    }
+
+    private fun encode(source: Bitmap): String {
+        var bitmap = source
+        var quality = 80
+        while (true) {
+            val out = ByteArrayOutputStream()
+            bitmap.compress(Bitmap.CompressFormat.JPEG, quality, out)
+            val text = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+            if (text.length <= 700_000) return text
+            if (quality > 45) quality -= 15
+            else bitmap = Bitmap.createScaledBitmap(bitmap, bitmap.width * 3 / 4, bitmap.height * 3 / 4, true)
+        }
+    }
+
     fun shrink(c: Context, uri: Uri): String? = try {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         c.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
@@ -36,17 +56,7 @@ object Usage {
         while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 1600) sample *= 2
         val options = BitmapFactory.Options().apply { inSampleSize = sample }
         var bitmap = c.contentResolver.openInputStream(uri)!!.use { BitmapFactory.decodeStream(it, null, options)!! }
-        var quality = 80
-        var text: String
-        while (true) {
-            val out = ByteArrayOutputStream()
-            bitmap.compress(Bitmap.CompressFormat.JPEG, quality, out)
-            text = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
-            if (text.length <= 700_000) break
-            if (quality > 45) quality -= 15
-            else bitmap = Bitmap.createScaledBitmap(bitmap, bitmap.width * 3 / 4, bitmap.height * 3 / 4, true)
-        }
-        text
+        encode(bitmap)
     } catch (e: Exception) {
         null
     }

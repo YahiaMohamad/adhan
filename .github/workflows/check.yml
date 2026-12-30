@@ -20,5 +20,5 @@ jobs:
           cache: true
       - run: flutter create --platforms android --project-name adhan_app --org com.salahpath.app .
       - run: flutter pub get
-      - run: flutter test test/insider_test.dart test/family_test.dart
+      - run: flutter test test/insider_test.dart test/family_test.dart test/ui_test.dart
       - run: flutter build apk --debug --target-platform android-arm64

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../services/alarm_service.dart';
 import '../services/format.dart';
+import '../services/insider.dart';
 import '../services/permissions_service.dart';
 import '../services/prayer_calculator.dart';
 import '../services/settings_service.dart';
@@ -11,14 +12,14 @@ import '../services/system_channel.dart';
 import '../services/time_service.dart';
 import '../services/update_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_bar_actions.dart';
 import '../widgets/brand.dart';
 import '../widgets/muadhin_sheet.dart';
 import '../widgets/update_widgets.dart';
 import 'readiness_screen.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, required this.onOpenSettings});
-  final VoidCallback onOpenSettings;
+  const HomeScreen({super.key});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -36,6 +37,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    Insider.screen('main');
     _timer = Timer.periodic(const Duration(seconds: 5), (_) {
       if (mounted) setState(() => _data = PrayerCalculator.today());
     });
@@ -103,7 +105,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final secs = TimeService.offset.inSeconds;
     if (secs.abs() < 60) return null;
     final dir = secs > 0 ? 'مقدّمة' : 'متأخرة';
-    return 'ساعة موبايلك $dir ${untilText(Duration(seconds: secs.abs())).replaceFirst('بعد ', '')}. التطبيق واخد باله وهيأذن في المعاد الصح.';
+    return 'ساعة موبايلك $dir ${untilText(Duration(seconds: secs.abs())).replaceFirst('بعد ', '')}. الأذان هيأذن في معاده الصح.';
   }
 
   /// The single most useful thing to tell the user right now, or nothing.
@@ -112,7 +114,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       return _Banner(
         icon: Icons.record_voice_over_rounded,
         title: 'اختار المؤذن',
-        body: 'محتاجين صوت الأذان مرة واحدة، وبعدها بيشتغل من غير نت.',
+        body: 'نزّل صوت الأذان عشان يأذن في معاده.',
         action: 'اختار',
         onTap: _pickVoice,
         color: scheme.tertiaryContainer,
@@ -150,43 +152,47 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final text = Theme.of(context).textTheme;
     final note = _clockNote();
 
-    return ListView(
-      padding: EdgeInsets.fromLTRB(
-          16, 10, 16, 28 + 80 + MediaQuery.viewPaddingOf(context).bottom),
-      children: [
-        _hero(scheme, text),
-        const SizedBox(height: 14),
-        ValueListenableBuilder<UpdateState>(
-          valueListenable: UpdateService.state,
-          builder: (context, s, _) {
-            if (UpdateBanner.shows(s)) {
-              return const Padding(
-                padding: EdgeInsets.only(bottom: 14),
-                child: UpdateBanner(),
-              );
-            }
-            final b = _banner(scheme);
-            return b == null
-                ? const SizedBox.shrink()
-                : Padding(padding: const EdgeInsets.only(bottom: 14), child: b);
-          },
-        ),
-        for (var i = 0; i < _data.rows.length; i++) _row(i, scheme, text),
-        const SizedBox(height: 10),
-        if (note != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 6),
-            child: Text(note,
-                textAlign: TextAlign.center,
-                style: text.bodySmall
-                    ?.copyWith(color: scheme.onSurfaceVariant, height: 1.5)),
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(Brand.name, style: brandStyle(24, scheme.primary)),
+        actions: [
+          const FeedbackButton(),
+          SettingsButton(onReturn: _reload),
+        ],
+      ),
+      body: ListView(
+        padding: EdgeInsets.fromLTRB(
+            16, 4, 16, 24 + MediaQuery.viewPaddingOf(context).bottom),
+        children: [
+          _hero(scheme, text),
+          const SizedBox(height: 14),
+          ValueListenableBuilder<UpdateState>(
+            valueListenable: UpdateService.state,
+            builder: (context, s, _) {
+              if (UpdateBanner.shows(s)) {
+                return const Padding(
+                  padding: EdgeInsets.only(bottom: 14),
+                  child: UpdateBanner(),
+                );
+              }
+              final b = _banner(scheme);
+              return b == null
+                  ? const SizedBox.shrink()
+                  : Padding(
+                      padding: const EdgeInsets.only(bottom: 14), child: b);
+            },
           ),
-        Text(
-          'المواقيت بتتحسب على الجهاز بتوقيت القاهرة، من غير نت.',
-          textAlign: TextAlign.center,
-          style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
-        ),
-      ],
+          for (var i = 0; i < _data.rows.length; i++) _row(i, scheme, text),
+          if (note != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Text(note,
+                  textAlign: TextAlign.center,
+                  style: text.bodySmall
+                      ?.copyWith(color: scheme.onSurfaceVariant, height: 1.5)),
+            ),
+        ],
+      ),
     );
   }
 
@@ -209,20 +215,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            Text(Brand.name, style: brandStyle(22, Brand.cream)),
-            const Spacer(),
+            Expanded(
+              child: Text('الصلاة الجاية',
+                  style: text.labelLarge
+                      ?.copyWith(color: Brand.cream.withValues(alpha: .75))),
+            ),
             Text('القاهرة',
                 style: text.labelMedium
                     ?.copyWith(color: Brand.cream.withValues(alpha: .7))),
           ]),
-          const SizedBox(height: 18),
-          Text('الصلاة الجاية',
-              style: text.labelLarge
-                  ?.copyWith(color: Brand.cream.withValues(alpha: .75))),
           const SizedBox(height: 2),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
+          // The time drops under the name on large system fonts.
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
             children: [
               Text(d.nextName,
                   style: const TextStyle(
@@ -231,7 +237,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       fontWeight: FontWeight.w700,
                       color: Colors.white,
                       height: 1.3)),
-              const SizedBox(width: 12),
               Text(d.nextTime,
                   style: const TextStyle(
                       fontFamily: 'Plex',
@@ -251,12 +256,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
+  /// Gold on the dark green of the light theme; on the pale green of the dark
+  /// theme it would disappear.
+  Color _nextAccent(ColorScheme scheme) =>
+      scheme.brightness == Brightness.light ? Brand.gold : scheme.onPrimary;
+
   Widget _row(int i, ColorScheme scheme, TextTheme text) {
     final entry = _data.rows[i];
     final isNext = i == _data.nextIndex;
     final hasAdhan = PrayerCalculator.adhanNames.contains(entry.key);
     final on = _enabled[entry.key] ?? true;
-    final fg = isNext ? Colors.white : scheme.onSurface;
+    final fg = isNext ? scheme.onPrimary : scheme.onSurface;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
@@ -273,7 +283,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             margin: const EdgeInsetsDirectional.only(end: 12),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: isNext ? Brand.gold : scheme.outlineVariant,
+              color: isNext ? _nextAccent(scheme) : scheme.outlineVariant,
             ),
           ),
           Expanded(
@@ -294,7 +304,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               icon: Icon(
                 on ? Icons.notifications_active_rounded : Icons.notifications_off_outlined,
                 color: isNext
-                    ? (on ? Brand.gold : Colors.white54)
+                    ? (on
+                        ? _nextAccent(scheme)
+                        : scheme.onPrimary.withValues(alpha: .55))
                     : (on ? scheme.primary : scheme.outline),
               ),
             )

@@ -292,7 +292,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
             size: 38, color: scheme.onPrimaryContainer),
       ),
       title: 'اختار المؤذن',
-      body: 'أذان ناصر القطامي موجود من غير تحميل. ولو عايز صوت تاني، اسمعه واختاره.',
+      body: 'أذان ناصر القطامي موجود من غير تنزيل. ولو عايز صوت تاني، اسمعه واختاره.',
       extra: Column(children: [
         if (_hasAudio)
           Container(
@@ -312,7 +312,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
         const SizedBox(height: 10),
         FilledButton.tonal(
           onPressed: _pickVoice,
-          child: Text(_hasAudio ? 'غيّر المؤذن' : 'اختار وحمّل'),
+          child: Text(_hasAudio ? 'غيّر المؤذن' : 'اختار ونزّل'),
         ),
       ]),
     );
@@ -324,7 +324,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       top: Icon(Icons.account_circle_rounded,
           size: 84, color: Theme.of(context).colorScheme.primary),
       title: 'تدخل بحسابك؟',
-      body: 'دي خطوة اختيارية، والأذان بيشتغل من غير حساب ومن غير نت. '
+      body: 'دي خطوة اختيارية، والأذان بيشتغل من غير حساب. '
           'التسجيل بيخلّينا نوصلك لو اشتكيت أو طلبت حاجة، ولو مش عايز تقدر '
           'تبلّغنا من غير ما نعرف انت مين.',
     );

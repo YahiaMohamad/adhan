@@ -8,11 +8,12 @@ import '../services/family_catalog.dart';
 import '../services/family_downloads.dart';
 import '../services/insider.dart';
 import '../services/system_channel.dart';
-import 'feedback_screen.dart';
+import '../widgets/app_bar_actions.dart';
 
-/// «عن الناشر», with cards for our other apps.
+/// «تطبيقاتنا» and «عن الناشر»: the cards first, then who we are.
 class PublisherScreen extends StatefulWidget {
-  const PublisherScreen({super.key});
+  const PublisherScreen({super.key, this.title = 'تطبيقاتنا'});
+  final String title;
 
   @override
   State<PublisherScreen> createState() => _PublisherScreenState();
@@ -88,37 +89,30 @@ class _PublisherScreenState extends State<PublisherScreen>
     final text = Theme.of(context).textTheme;
     final c = _catalog;
     return Scaffold(
-      appBar: AppBar(title: const Text('عن الناشر')),
+      appBar:
+          AppBar(title: Text(widget.title), actions: const [FeedbackButton()]),
       body: c == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              padding: EdgeInsets.fromLTRB(
+                  16, 8, 16, 24 + MediaQuery.viewPaddingOf(context).bottom),
               children: [
-                Text(c.publisher,
-                    style: text.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 4),
-                Text(c.about, style: text.bodyLarge),
-                const SizedBox(height: 14),
-                FilledButton(
-                  onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                          builder: (_) => const FeedbackScreen())),
-                  child: const Text('ابعت رأيك أو مشكلة'),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                    'بنعدّ أرقام استخدام ونوع الموبايل من غير أسماء ولا محتوى، عشان نحسّن التطبيق.',
-                    style: text.bodySmall),
-                const SizedBox(height: 20),
-                Text('تطبيقاتنا التانية',
-                    style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 10),
                 for (final a in c.apps)
                   _AppCard(
                       key: ValueKey(a.id),
                       app: a,
                       installed: _installed[a.id] ?? 0,
                       latest: _versions[a.id]),
+                const SizedBox(height: 12),
+                Text(c.publisher,
+                    style: text.titleLarge
+                        ?.copyWith(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 4),
+                Text(c.about, style: text.bodyLarge),
+                const SizedBox(height: 12),
+                Text(
+                    'بنعدّ أرقام استخدام ونوع الموبايل من غير أسماء ولا محتوى، عشان نحسّن التطبيق.',
+                    style: text.bodySmall),
               ],
             ),
     );
@@ -213,7 +207,7 @@ class FamilyActions extends StatelessWidget {
     final String label;
     VoidCallback? action;
     if (progress != null) {
-      label = 'بننزّل… ${arDigits((progress * 100).round())}٪';
+      label = 'بينزل… ${arDigits((progress * 100).round())}٪';
     } else if (installed > 0 && !outdated) {
       label = 'افتح';
       action = _open;

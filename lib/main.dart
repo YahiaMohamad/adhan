@@ -5,9 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 
+import 'screens/home_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/ringing_screen.dart';
-import 'screens/root_screen.dart';
 import 'services/alarm_service.dart';
 import 'services/download_service.dart';
 import 'services/insider.dart';
@@ -16,6 +16,7 @@ import 'services/system_channel.dart';
 import 'services/time_service.dart';
 import 'services/update_service.dart';
 import 'theme/app_theme.dart';
+import 'widgets/app_bar_actions.dart';
 import 'widgets/brand.dart';
 
 final _bootClock = Stopwatch();
@@ -53,7 +54,6 @@ class AdhanApp extends StatefulWidget {
 }
 
 class _AdhanAppState extends State<AdhanApp> with WidgetsBindingObserver {
-  late ThemeMode _themeMode = widget.initialThemeMode;
   bool? _permissionsChecked;
   int? _ringingAlarmId;
   StreamSubscription<AlarmSettings>? _ringSub;
@@ -63,6 +63,7 @@ class _AdhanAppState extends State<AdhanApp> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    AppTheme.mode.value = widget.initialThemeMode;
     WidgetsBinding.instance.addObserver(this);
     _ringSub = Alarm.ringStream.stream.listen((settings) {
       _showRinging(settings.id);
@@ -163,11 +164,6 @@ class _AdhanAppState extends State<AdhanApp> with WidgetsBindingObserver {
     super.dispose();
   }
 
-  void _setTheme(ThemeMode mode) {
-    setState(() => _themeMode = mode);
-    SettingsService.setThemeMode(mode);
-  }
-
   void _ringingStopped() {
     AlarmService.ringing = false;
     setState(() => _ringingAlarmId = null);
@@ -210,18 +206,23 @@ class _AdhanAppState extends State<AdhanApp> with WidgetsBindingObserver {
         },
       );
     }
-    return RootScreen(themeMode: _themeMode, onThemeModeChanged: _setTheme);
+    return const HomeScreen();
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder<ThemeMode>(
+        valueListenable: AppTheme.mode,
+        builder: (context, mode, _) => _app(mode),
+      );
+
+  Widget _app(ThemeMode mode) {
     return MaterialApp(
       title: 'ميقات',
       navigatorKey: _navigator,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
-      themeMode: _themeMode,
+      themeMode: mode,
       builder: (context, child) {
         // Dark status-bar icons on light screens, light ones on dark screens.
         final dark = Theme.of(context).brightness == Brightness.dark;
@@ -230,7 +231,11 @@ class _AdhanAppState extends State<AdhanApp> with WidgetsBindingObserver {
               .copyWith(statusBarColor: Colors.transparent),
           child: Directionality(
             textDirection: TextDirection.rtl,
-            child: child ?? const SizedBox.shrink(),
+            // For the «صورة الشاشة اللي كنت فيها» button in feedback.
+            child: RepaintBoundary(
+              key: screenKey,
+              child: child ?? const SizedBox.shrink(),
+            ),
           ),
         );
       },

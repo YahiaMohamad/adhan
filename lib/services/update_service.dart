@@ -238,7 +238,7 @@ class UpdateService {
       // replaces the app, and AppUpdatedReceiver reopens it.
     } catch (_) {
       state.value = const UpdateState(UpdatePhase.failed,
-          message: 'التحميل فشل. اتأكد من النت وجرّب تاني.');
+          message: 'التنزيل ماكملش. جرّب تاني.');
       try {
         if (file != null && await file.exists()) await file.delete();
       } catch (_) {}

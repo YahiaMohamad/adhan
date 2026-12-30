@@ -9,7 +9,10 @@ import '../services/system_channel.dart';
 
 /// «ابعت رأيك أو مشكلة».
 class FeedbackScreen extends StatefulWidget {
-  const FeedbackScreen({super.key});
+  const FeedbackScreen({super.key, this.screen});
+
+  /// The screen the person came from, added only if they ask.
+  final Uint8List? screen;
 
   @override
   State<FeedbackScreen> createState() => _FeedbackScreenState();
@@ -23,7 +26,6 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
   bool _withEmail = false;
   String _image = '';
   Uint8List? _preview;
-  bool _done = false;
 
   @override
   void initState() {
@@ -40,15 +42,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
     super.dispose();
   }
 
-  Future<void> _togglePicture() async {
-    if (_preview != null) {
-      setState(() {
-        _image = '';
-        _preview = null;
-      });
-      return;
-    }
-    final picked = await SystemChannel.pickImage();
+  void _attach(String? picked) {
     if (picked == null || !mounted) return;
     setState(() {
       _image = picked;
@@ -56,13 +50,18 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
     });
   }
 
+  void _removePicture() => setState(() {
+        _image = '';
+        _preview = null;
+      });
+
   Future<void> _send() async {
     final account = _account;
     final email = account == null
         ? _typedEmail.text.trim()
         : (_withEmail ? account : '');
     await Insider.feedback(_type, _text.text.trim(), email, _image);
-    if (mounted) setState(() => _done = true);
+    if (mounted) Navigator.of(context).pop(true);
   }
 
   @override
@@ -72,21 +71,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
     final muted = text.bodySmall?.copyWith(color: scheme.onSurfaceVariant);
     return Scaffold(
       appBar: AppBar(title: const Text('ابعت رأيك أو مشكلة')),
-      body: _done
-          ? ListView(padding: const EdgeInsets.all(24), children: [
-              Icon(Icons.check_circle_rounded, size: 72, color: scheme.primary),
-              const SizedBox(height: 16),
-              Text('شكرًا ليك',
-                  textAlign: TextAlign.center, style: text.titleLarge),
-              const SizedBox(height: 8),
-              const Text('لو مفيش نت دلوقتي، هتتبعت لوحدها أول ما يكون فيه.',
-                  textAlign: TextAlign.center),
-              const SizedBox(height: 24),
-              FilledButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: const Text('تمام')),
-            ])
-          : ListView(padding: const EdgeInsets.all(16), children: [
+      body: ListView(padding: const EdgeInsets.all(16), children: [
               SegmentedButton<String>(
                 showSelectedIcon: false,
                 segments: const [
@@ -113,17 +98,29 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Image.memory(_preview!, height: 220),
                 ),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton.icon(
-                  onPressed: _togglePicture,
-                  icon: Icon(_preview == null
-                      ? Icons.add_photo_alternate_outlined
-                      : Icons.close_rounded),
-                  label: Text(
-                      _preview == null ? 'ضيف صورة شاشة' : 'شيل الصورة'),
-                ),
-              ),
+              Wrap(children: [
+                if (_preview != null)
+                  TextButton.icon(
+                    onPressed: _removePicture,
+                    icon: const Icon(Icons.close_rounded),
+                    label: const Text('شيل الصورة'),
+                  )
+                else ...[
+                  if (widget.screen != null)
+                    TextButton.icon(
+                      onPressed: () async => _attach(
+                          await SystemChannel.shrinkImage(widget.screen!)),
+                      icon: const Icon(Icons.screenshot_outlined),
+                      label: const Text('ضيف صورة الشاشة اللي كنت فيها'),
+                    ),
+                  TextButton.icon(
+                    onPressed: () async =>
+                        _attach(await SystemChannel.pickImage()),
+                    icon: const Icon(Icons.add_photo_alternate_outlined),
+                    label: const Text('ضيف صورة من الموبايل'),
+                  ),
+                ],
+              ]),
               if (_account != null) ...[
                 CheckboxListTile(
                   value: _withEmail,
