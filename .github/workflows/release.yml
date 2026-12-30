@@ -82,6 +82,5 @@ jobs:
           tag_name: ${{ env.VERSION }}
           name: ميقات ${{ env.VERSION }}
           body: |
-            - شكل أسهل: الرأي والإعدادات فوق في كل صفحة
-            - «تطبيقاتنا» أول حاجة في الإعدادات
+            - تعديلات بسيطة في «تطبيقاتنا»
           files: build/app/outputs/flutter-apk/miqat.apk

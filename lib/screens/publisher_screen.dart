@@ -109,10 +109,6 @@ class _PublisherScreenState extends State<PublisherScreen>
                         ?.copyWith(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 4),
                 Text(c.about, style: text.bodyLarge),
-                const SizedBox(height: 12),
-                Text(
-                    'بنعدّ أرقام استخدام ونوع الموبايل من غير أسماء ولا محتوى، عشان نحسّن التطبيق.',
-                    style: text.bodySmall),
               ],
             ),
     );
