@@ -150,6 +150,14 @@ def home():
     scroll(-1200)
 
 
+def fresh():
+    """The main screen, whatever was open before."""
+    shell(f'am force-stop {PKG}')
+    launch()
+    time.sleep(8)
+    tap('بعدين', tries=1)
+
+
 def settings():
     tap('الإعدادات', wait=3)
     shot('14_settings')
@@ -160,25 +168,43 @@ def settings():
 
 
 def publisher():
-    for _ in range(5):
-        if find('عن الناشر'):
-            break
-        scroll(700)
-    shot('15b_settings_app')
-    tap('عن الناشر', wait=8)
+    fresh()
+    tap('الإعدادات', wait=3)
+    tap('تطبيقاتنا', wait=8)
     shot('15c_publisher', 4)
-    scroll()
+    for _ in range(8):
+        scroll(1500)
     shot('15d_publisher_more')
-    scroll(-1500)
+    fresh()
     tap('ابعت رأيك أو مشكلة', wait=3)
     shot('15e_feedback')
-    tap('ضيف صورة شاشة', wait=5)
-    shot('15f_picker')
-    back()
-    back()
-    back()
-    for _ in range(3):
-        scroll(-1500)
+    tap('ضيف صورة الشاشة', wait=4)
+    shot('15f_feedback_shot')
+    fresh()
+
+
+def looks():
+    """360dp wide: light, dark, and the largest system font."""
+    shell('wm density 480')
+    for night, scale, tag in [('no', '1.0', 'light'), ('yes', '1.0', 'dark'),
+                              ('no', '2.0', 'big'), ('yes', '2.0', 'big_dark')]:
+        shell(f'cmd uimode night {night}')
+        shell(f'settings put system font_scale {scale}')
+        time.sleep(3)
+        fresh()
+        shot(f'30_{tag}_home', 3)
+        tap('الإعدادات', wait=3)
+        shot(f'31_{tag}_settings')
+        scroll()
+        scroll()
+        shot(f'32_{tag}_settings_more')
+        for _ in range(5):
+            scroll(1500)
+        shot(f'33_{tag}_settings_end')
+    shell('cmd uimode night no')
+    shell('settings put system font_scale 1.0')
+    shell('wm density reset')
+    time.sleep(3)
 
 
 def family():
@@ -189,11 +215,7 @@ def family():
     time.sleep(8)
     tap('بعدين', tries=1)
     tap('الإعدادات', wait=3)
-    for _ in range(5):
-        if find('عن الناشر'):
-            break
-        scroll(700)
-    tap('عن الناشر', wait=10)
+    tap('تطبيقاتنا', wait=10)
     for _ in range(6):
         if find('نزّل'):
             break
@@ -216,7 +238,9 @@ def family():
 
 
 def readiness():
-    for _ in range(3):
+    fresh()
+    tap('الإعدادات', wait=3)
+    for _ in range(6):
         if find('جاهزية الأذان'):
             break
         scroll(700)
@@ -248,10 +272,9 @@ def notification():
 
 
 def widget():
-    launch()
-    time.sleep(4)
+    fresh()
     tap('الإعدادات', wait=3)
-    for _ in range(4):
+    for _ in range(6):
         if find('ضيف ويدجت'):
             break
         scroll(600)
@@ -274,11 +297,12 @@ def widget():
 
 
 def lockscreen():
-    launch()
-    time.sleep(4)
+    fresh()
     tap('الإعدادات', wait=3)
-    scroll(-1500)
-    scroll(-1500)
+    for _ in range(4):
+        if find('جرّب الأذان'):
+            break
+        scroll(500)
     tap('جرّب الأذان', wait=1)
     shell('input keyevent 26')  # screen off
     shot('22_ringing_locked', 25)
@@ -311,7 +335,7 @@ if os.environ.get('ONLY') == 'widget':
 for name, fn in [('onboarding', onboarding), ('home', home), ('settings', settings), ('publisher', publisher),
                  ('readiness', readiness), ('ringing', ringing),
                  ('notification', notification), ('widget', widget),
-                 ('lockscreen', lockscreen), ('speed', speed), ('family', family)]:
+                 ('lockscreen', lockscreen), ('looks', looks), ('speed', speed), ('family', family)]:
     step(name, fn)
 
 open(f'{OUT}/crash.txt', 'w').write(shell('logcat -d -b crash | tail -80'))
