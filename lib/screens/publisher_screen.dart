@@ -249,7 +249,8 @@ class FamilyActions extends StatelessWidget {
 }
 
 class _CatalogImage extends StatefulWidget {
-  const _CatalogImage({required this.path, this.width, required this.height});
+  const _CatalogImage(
+      {super.key, required this.path, this.width, required this.height});
   final String path;
   final double? width;
   final double height;
