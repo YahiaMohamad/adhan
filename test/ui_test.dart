@@ -30,6 +30,8 @@ void main() {
   });
 
   setUp(() {
+    // A load left unfinished by one test must not be handed to the next.
+    rootBundle.clear();
     SharedPreferences.setMockInitialValues({});
     dir = Directory.systemTemp.createTempSync('ui');
     final messenger = binding.defaultBinaryMessenger;
