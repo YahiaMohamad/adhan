@@ -342,12 +342,8 @@ def speed():
 
 if os.environ.get('ONLY') == 'widget':
     def widget_only():
-        grant()
-        launch()
-        time.sleep(10)
-        for label in ['يلا نبدأ', 'تمام', 'بعدين', 'كمّل', 'تخطّي']:
-            tap(label, wait=3)
-        time.sleep(8)
+        step('onboarding', onboarding)
+        step('home', home)
         widget()
     step('widget', widget_only)
     sys.exit(0)
