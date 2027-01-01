@@ -131,5 +131,9 @@ jobs:
           TAG=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 50 --json tagName \
             -q ".[].tagName | select(startswith(\"$N-\"))" | head -1)
           [ -n "$TAG" ] || { echo "::error::no build called $N"; exit 1; }
+          # Drop the "trial" wording from the file the apps read.
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" -p latest.json
+          jq '.versionName |= sub(" \\(تجربة [0-9]+\\)$"; "")' latest.json > clean.json && mv clean.json latest.json
+          gh release upload "$TAG" latest.json --clobber --repo "$GITHUB_REPOSITORY"
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --prerelease=false --latest \
             --title "ميقات v${TAG#$N-}"
