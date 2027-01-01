@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:adhan_app/services/next_prayer_sync.dart';
 import 'package:adhan_app/services/update_service.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -51,6 +52,22 @@ void main() {
             build(1, '1.0.0').replaceAll('YahiaMohamad/adhan', 'x/y')),
         isNull);
     expect(BuildInfo.parse('<html>'), isNull);
+  });
+
+  test('the widget is given the whole of today, passed prayers too', () async {
+    String? sent;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(const MethodChannel('adhan/system'),
+            (call) async {
+      if (call.method == 'setSchedule') sent = call.arguments as String;
+      return null;
+    });
+    await NextPrayerSync.push();
+    final list = jsonDecode(sent!) as List;
+    expect(list.length, 18);
+    final first = DateTime.fromMillisecondsSinceEpoch(list.first['s'] as int);
+    expect(first.day, DateTime.now().day);
+    expect(list.first['n'], 'الفجر');
   });
 
   test('no update with the adhan about to ring or ringing', () {

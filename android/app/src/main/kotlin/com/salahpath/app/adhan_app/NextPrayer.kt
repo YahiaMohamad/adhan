@@ -25,6 +25,7 @@ object NextPrayer {
     private const val SCHEDULE = "schedule"
     private const val NEXT_ON = "next_notif_on"
     const val CHANNEL = "adhan_next"
+    private val GOLD = 0xFFE7B84F.toInt()
 
     /** [at] is on the phone's clock (for countdowns), [show] is the time to print. */
     class Entry(val name: String, val at: Long, val show: Long)
@@ -129,7 +130,8 @@ object NextPrayer {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
                     rv.setChronometerCountDown(R.id.w_count, true)
                 }
-                // The five prayers of that day.
+                // All five prayers of that day: the passed ones faded, the
+                // coming one in gold.
                 val day = Calendar.getInstance().apply { timeInMillis = n.at }
                 val same = entries(c).filter {
                     val d = Calendar.getInstance().apply { timeInMillis = it.at }
@@ -142,6 +144,10 @@ object NextPrayer {
                     val e = same.getOrNull(i)
                     rv.setTextViewText(nameIds[i], e?.name ?: "")
                     rv.setTextViewText(timeIds[i], e?.let { clock12(it.show).replace(" ص", "ص").replace(" م", "م") } ?: "")
+                    val passed = e != null && e.at <= System.currentTimeMillis()
+                    val coming = e != null && e.at == n.at
+                    rv.setTextColor(nameIds[i], if (coming) GOLD else if (passed) 0x73F7EBC6 else 0xB3F7EBC6.toInt())
+                    rv.setTextColor(timeIds[i], if (coming) GOLD else if (passed) 0x80FFFFFF.toInt() else -1)
                 }
             }
             rv.setOnClickPendingIntent(R.id.w_root, openApp(c, 12))
