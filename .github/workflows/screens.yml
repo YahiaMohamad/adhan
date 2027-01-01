@@ -28,7 +28,7 @@ jobs:
       - name: Build
         run: |
           flutter pub get
-          flutter test test/insider_test.dart test/family_test.dart test/ui_test.dart
+          flutter test test/insider_test.dart test/family_test.dart test/ui_test.dart test/update_test.dart
           flutter build apk --release --target-platform android-x64 --build-name=1.9.0 --build-number=23 --dart-define=SCREENS=true
       - name: Enable KVM
         run: |

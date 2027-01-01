@@ -2,12 +2,16 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'apk_download.dart';
+import 'prayer_calculator.dart';
 import 'system_channel.dart';
+import 'time_service.dart';
 
 enum UpdatePhase {
   idle,
@@ -46,12 +50,35 @@ class UpdateState {
       phase == UpdatePhase.installing;
 }
 
+/// A build described by the latest.json file next to its APK.
+class BuildInfo {
+  const BuildInfo(
+      this.versionCode, this.versionName, this.url, this.sha256, this.notes);
+  final int versionCode;
+  final String versionName, url, sha256;
+  final String? notes;
+
+  /// Null for anything that is not a build of this repository.
+  static BuildInfo? parse(String raw) {
+    try {
+      final j = json.decode(raw) as Map<String, dynamic>;
+      final url = Uri.parse(j['apkUrl'] as String).toString();
+      if (!url.startsWith('https://github.com/YahiaMohamad/adhan/')) {
+        return null;
+      }
+      return BuildInfo(j['versionCode'] as int, j['versionName'] as String, url,
+          j['sha256'] as String, j['notes_ar'] as String?);
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
 /// Looks for a newer GitHub release and installs it from inside the app.
 ///
-/// Android always asks the user to confirm installing an app that did not
-/// come from the Play Store, and shows a "install unknown apps" switch for
-/// this app the first time. Everything else is automatic: download, install,
-/// and reopening the app afterwards.
+/// The first time, Android shows an "install unknown apps" switch for this
+/// app. From Android 12 an app may then replace itself with no confirmation
+/// screen; older phones still ask for one tap.
 class UpdateService {
   static const _api =
       'https://api.github.com/repos/YahiaMohamad/adhan/releases/latest';
@@ -61,7 +88,56 @@ class UpdateService {
   static final ValueNotifier<UpdateState> state =
       ValueNotifier(const UpdateState(UpdatePhase.idle));
 
+  static const _downloads =
+      'https://github.com/YahiaMohamad/adhan/releases';
+
   static String? _apkUrl;
+  static String? _sha256;
+
+  /// Test hooks.
+  static http.Client Function() newClient = http.Client.new;
+  static bool Function() adhanIsNear = _adhanIsNear;
+
+  static const _betaKey = 'beta_updates';
+
+  /// Trial builds, before everyone else gets them. Off unless switched on.
+  static Future<bool> beta() async =>
+      (await SharedPreferences.getInstance()).getBool(_betaKey) ?? false;
+
+  static Future<void> setBeta(bool on) async {
+    await (await SharedPreferences.getInstance()).setBool(_betaKey, on);
+    // What was found for the other choice no longer holds.
+    _apkUrl = null;
+    _sha256 = null;
+    _lastCheck = null;
+    if (!state.value.busy) state.value = const UpdateState(UpdatePhase.idle);
+  }
+
+  static Future<BuildInfo?> _buildInfo(String url) async {
+    final client = newClient();
+    try {
+      final r = await client
+          .get(Uri.parse(url))
+          .timeout(const Duration(seconds: 15));
+      return r.statusCode == 200
+          ? BuildInfo.parse(utf8.decode(r.bodyBytes))
+          : null;
+    } catch (_) {
+      return null;
+    } finally {
+      client.close();
+    }
+  }
+
+  /// Updating closes the app, so not with the adhan about to ring or ringing.
+  static bool nearAdhan(DateTime now, DateTime previous, DateTime next) =>
+      next.difference(now) < const Duration(minutes: 3) ||
+      now.difference(previous) < const Duration(minutes: 5);
+
+  static bool _adhanIsNear() {
+    final d = PrayerCalculator.today();
+    return nearAdhan(TimeService.now(), d.prevAt, d.nextAt);
+  }
   static DateTime? _lastCheck;
   static bool _wired = false;
 
@@ -161,6 +237,34 @@ class UpdateService {
     if (manual) state.value = const UpdateState(UpdatePhase.checking);
 
     try {
+      final code = await SystemChannel.installedVersion(_ownId);
+      final public =
+          await _buildInfo('$_downloads/latest/download/latest.json');
+      final trial = await beta()
+          ? await _buildInfo('$_downloads/download/beta/latest.json')
+          : null;
+      // Whichever is newer of the release and the build being tried.
+      var best = public;
+      if (trial != null &&
+          (best == null || trial.versionCode > best.versionCode)) {
+        best = trial;
+      }
+      if (best != null && code > 0 && best.versionCode > code) {
+        _apkUrl = best.url;
+        _sha256 = best.sha256;
+        state.value = UpdateState(UpdatePhase.available,
+            version: best.versionName, notes: _notes(best.notes));
+        return;
+      }
+      if (public != null && code > 0) {
+        _apkUrl = null;
+        state.value = manual
+            ? const UpdateState(UpdatePhase.upToDate)
+            : const UpdateState(UpdatePhase.idle);
+        return;
+      }
+
+      // A release from before latest.json: compare the version names.
       final local = _parse(await SystemChannel.appVersion());
       if (local == null) throw Exception('version');
       final latest = await _latest();
@@ -176,6 +280,7 @@ class UpdateService {
       }
 
       _apkUrl = latest.url;
+      _sha256 = null;
       state.value = UpdateState(UpdatePhase.available,
           version: remote.join('.'), notes: latest.notes);
     } catch (_) {
@@ -187,7 +292,9 @@ class UpdateService {
     }
   }
 
-  /// Downloads the new version, installs it, and the app reopens by itself.
+  static const _ownId = 'com.salahpath.app.adhan';
+
+  /// Downloads the new version and installs it over this one.
   static Future<void> install() async {
     _wire();
     final version = state.value.version;
@@ -218,7 +325,7 @@ class UpdateService {
       final dir = await getTemporaryDirectory();
       file = File('${dir.path}/adhan-update.apk');
 
-      final client = http.Client();
+      final client = newClient();
       try {
         await downloadApk(client, url, file, onProgress: (p) {
           state.value = UpdateState(UpdatePhase.downloading,
@@ -228,7 +335,25 @@ class UpdateService {
         client.close();
       }
 
+      final sha = _sha256;
+      if (sha != null &&
+          (await sha256.bind(file.openRead()).first).toString() !=
+              sha.toLowerCase()) {
+        throw const HttpException('checksum');
+      }
+      if (await SystemChannel.apkPackage(file.path) != _ownId) {
+        throw const HttpException('package');
+      }
+      if (adhanIsNear()) {
+        await file.delete();
+        state.value = const UpdateState(UpdatePhase.failed,
+            message: 'الأذان قرّب. حدّث بعده بكام دقيقة.');
+        return;
+      }
+
       state.value = UpdateState(UpdatePhase.installing, version: version);
+      // Time to read that the app is about to close.
+      await Future<void>.delayed(const Duration(seconds: 2));
       final queued = await SystemChannel.installApk(file.path);
       if (!queued) {
         state.value = const UpdateState(UpdatePhase.failed,

@@ -12,6 +12,7 @@ import '../services/system_channel.dart';
 import '../services/time_service.dart';
 import '../services/update_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/home_footer.dart';
 import '../widgets/app_bar_actions.dart';
 import '../widgets/brand.dart';
 import '../widgets/muadhin_sheet.dart';
@@ -191,6 +192,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   style: text.bodySmall
                       ?.copyWith(color: scheme.onSurfaceVariant, height: 1.5)),
             ),
+          const HomeFooter(),
         ],
       ),
     );

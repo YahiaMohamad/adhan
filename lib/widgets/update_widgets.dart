@@ -31,7 +31,7 @@ class UpdateTile extends StatelessWidget {
             trailing = const _Spinner();
             onTap = null;
           case UpdatePhase.upToDate:
-            subtitle = 'انت على آخر نسخة ($cur)';
+            subtitle = 'انت على أحدث نسخة ✓';
             trailing = Icon(Icons.check_circle_rounded, color: scheme.primary);
           case UpdatePhase.available:
           case UpdatePhase.needsPermission:
@@ -107,7 +107,7 @@ class UpdateBanner extends StatelessWidget {
             body = '${arDigits((s.progress * 100).round())}٪';
           default:
             title = 'بيتثبّت التحديث';
-            body = 'لو ظهر تأكيد دوس «تحديث». التطبيق هيفتح لوحده.';
+            body = 'بيتحدّث دلوقتي، هيتقفل. افتحه تاني بعد ثواني.';
         }
         final available = s.phase == UpdatePhase.available;
 
@@ -257,7 +257,7 @@ class _UpdateSheet extends StatelessWidget {
           case UpdatePhase.installing:
             title = 'بيتثبّت التحديث';
             body =
-                'لو ظهرت شاشة تأكيد من أندرويد دوس «تحديث». التطبيق هيقفل ويفتح لوحده.';
+                'بيتحدّث دلوقتي، هيتقفل. افتحه تاني بعد ثواني.\nلو أندرويد طلب تأكيد دوس «تحديث».';
             extra = const Center(child: _Spinner());
           case UpdatePhase.failed:
             title = 'التحديث ما كملش';

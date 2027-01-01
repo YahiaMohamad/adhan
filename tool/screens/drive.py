@@ -145,9 +145,11 @@ def home():
         back()
     tap('بعدين')
     shot('12_home', 4)
-    scroll()
-    shot('13_home_scrolled')
-    scroll(-1200)
+    for _ in range(3):
+        scroll()
+    shot('13_home_footer')
+    for _ in range(3):
+        scroll(-1200)
 
 
 def fresh():
@@ -163,6 +165,11 @@ def settings():
     shot('14_settings')
     scroll()
     shot('15_settings_more')
+    for _ in range(4):
+        scroll(1500)
+    shot('15b_settings_end')
+    scroll(-1500)
+    scroll(-1500)
     scroll(-1200)
     scroll(-1200)
 
@@ -193,6 +200,10 @@ def looks():
         time.sleep(3)
         fresh()
         shot(f'30_{tag}_home', 3)
+        for _ in range(4):
+            scroll(1500)
+        shot(f'30b_{tag}_footer')
+        fresh()
         tap('الإعدادات', wait=3)
         shot(f'31_{tag}_settings')
         scroll()
@@ -235,6 +246,13 @@ def family():
     shot('26_family_after', 5)
     added = set(shell('pm list packages').split()) - set(before.split())
     print('FAMILY installed', sorted(added), flush=True)
+    # the footer: the one just installed is lit, the others carry the mark
+    fresh()
+    for _ in range(3):
+        scroll(1500)
+    shot('27_footer_after', 4)
+    tap('مشهود', wait=6)
+    shot('28_card_from_footer', 4)
 
 
 def readiness():

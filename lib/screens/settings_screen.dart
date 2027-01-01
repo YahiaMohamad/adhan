@@ -12,6 +12,7 @@ import '../theme/app_theme.dart';
 import '../widgets/alarm_volume_bar.dart';
 import '../widgets/app_bar_actions.dart';
 import '../widgets/muadhin_sheet.dart';
+import '../services/update_service.dart';
 import '../widgets/update_widgets.dart';
 import 'diag_screen.dart';
 import 'help_screen.dart';
@@ -300,6 +301,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           child: Column(children: [
             UpdateTile(currentVersion: _version),
             divider,
+            const _BetaSwitch(),
+            divider,
             _PageTile(
               icon: Icons.help_outline_rounded,
               title: 'اشرح لي التطبيق',
@@ -385,4 +388,38 @@ class _SectionLabel extends StatelessWidget {
               fontWeight: FontWeight.w700, color: scheme.onSurfaceVariant)),
     );
   }
+}
+
+/// «النسخ التجريبية»: off from the start.
+class _BetaSwitch extends StatefulWidget {
+  const _BetaSwitch();
+
+  @override
+  State<_BetaSwitch> createState() => _BetaSwitchState();
+}
+
+class _BetaSwitchState extends State<_BetaSwitch> {
+  bool _on = false;
+
+  @override
+  void initState() {
+    super.initState();
+    UpdateService.beta().then((v) {
+      if (mounted) setState(() => _on = v);
+    });
+  }
+
+  Future<void> _set(bool on) async {
+    setState(() => _on = on);
+    await UpdateService.setBeta(on);
+  }
+
+  @override
+  Widget build(BuildContext context) => SwitchListTile(
+        secondary: const Icon(Icons.science_outlined),
+        title: const Text('النسخ التجريبية'),
+        subtitle: const Text('توصلك الجديدة قبل الناس، وممكن يبقى فيها غلط.'),
+        value: _on,
+        onChanged: _set,
+      );
 }

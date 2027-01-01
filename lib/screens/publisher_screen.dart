@@ -12,8 +12,11 @@ import '../widgets/app_bar_actions.dart';
 
 /// «تطبيقاتنا» and «عن الناشر»: the cards first, then who we are.
 class PublisherScreen extends StatefulWidget {
-  const PublisherScreen({super.key, this.title = 'تطبيقاتنا'});
+  const PublisherScreen({super.key, this.title = 'تطبيقاتنا', this.focus});
   final String title;
+
+  /// The package of the card to open at.
+  final String? focus;
 
   @override
   State<PublisherScreen> createState() => _PublisherScreenState();
@@ -75,6 +78,20 @@ class _PublisherScreenState extends State<PublisherScreen>
     if (versions != null && mounted) setState(() => _versions = versions);
   }
 
+  final _focused = GlobalKey();
+  bool _scrolled = false;
+
+  void _showFocused() {
+    if (widget.focus == null || _scrolled) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final card = _focused.currentContext;
+      if (card == null || _scrolled) return;
+      _scrolled = true;
+      Scrollable.ensureVisible(card,
+          duration: const Duration(milliseconds: 250));
+    });
+  }
+
   Future<void> _checkInstalled() async {
     final found = <String, int>{};
     for (final a in _catalog?.apps ?? const <FamilyApp>[]) {
@@ -88,12 +105,16 @@ class _PublisherScreenState extends State<PublisherScreen>
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final c = _catalog;
+    if (c != null) _showFocused();
     return Scaffold(
       appBar:
           AppBar(title: Text(widget.title), actions: const [FeedbackButton()]),
       body: c == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(
+              // The wanted card has to be built before it can be scrolled to.
+              // ignore: deprecated_member_use
+              cacheExtent: widget.focus == null ? null : 4000,
               padding: EdgeInsets.fromLTRB(
                   16, 8, 16, 24 + MediaQuery.viewPaddingOf(context).bottom),
               children: [
@@ -107,11 +128,13 @@ class _PublisherScreenState extends State<PublisherScreen>
                   const SizedBox(height: 16),
                 ],
                 for (final a in c.apps)
-                  _AppCard(
-                      key: ValueKey(a.id),
-                      app: a,
-                      installed: _installed[a.id] ?? 0,
-                      latest: _versions[a.id]),
+                  KeyedSubtree(
+                    key: a.id == widget.focus ? _focused : ValueKey(a.id),
+                    child: _AppCard(
+                        app: a,
+                        installed: _installed[a.id] ?? 0,
+                        latest: _versions[a.id]),
+                  ),
               ],
             ),
     );
@@ -119,8 +142,7 @@ class _PublisherScreenState extends State<PublisherScreen>
 }
 
 class _AppCard extends StatelessWidget {
-  const _AppCard(
-      {super.key, required this.app, required this.installed, this.latest});
+  const _AppCard({required this.app, required this.installed, this.latest});
   final FamilyApp app;
   final int installed;
   final AppVersion? latest;

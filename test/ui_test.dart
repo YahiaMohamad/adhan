@@ -6,6 +6,7 @@ import 'package:adhan_app/screens/publisher_screen.dart';
 import 'package:adhan_app/screens/settings_screen.dart';
 import 'package:adhan_app/services/download_service.dart';
 import 'package:adhan_app/theme/app_theme.dart';
+import 'package:adhan_app/widgets/home_footer.dart';
 import 'package:adhan_app/widgets/muadhin_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -112,11 +113,48 @@ void main() {
     await close(t);
   });
 
+  testWidgets('the footer: ours lit when on the phone, marked when not',
+      (t) async {
+    binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('adhan/system'),
+        (call) async => call.method == 'installedVersion'
+            ? (call.arguments == 'com.tathbeet.app' ? 5 : 0)
+            : null);
+    await show(
+        t, Scaffold(body: ListView(children: const [HomeFooter()])));
+    for (var i = 0; i < 6; i++) {
+      await t.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    for (final name in ['تثبيت', 'مشهود', 'طمأنينة', 'مثقال']) {
+      expect(find.text(name), findsOneWidget);
+    }
+    expect(find.byIcon(Icons.download_rounded), findsNWidgets(3));
+    expect(find.text('عن الناشر'), findsOneWidget);
+    await close(t);
+  });
+
+  testWidgets('trial builds are off until switched on', (t) async {
+    await show(t, const SettingsScreen());
+    await t.scrollUntilVisible(find.text('النسخ التجريبية'), 300,
+        scrollable: find.byType(Scrollable).first);
+    final row = find.widgetWithText(SwitchListTile, 'النسخ التجريبية');
+    expect(t.widget<SwitchListTile>(row).value, isFalse);
+    await close(t);
+  });
+
   for (final dark in [false, true]) {
     testWidgets('nothing overflows at 360dp and the largest font, dark $dark',
         (t) async {
       final theme = dark ? AppTheme.dark : AppTheme.light;
       await show(t, const HomeScreen(), scale: 2, theme: theme);
+      for (var i = 0; i < 8; i++) {
+        await t.drag(find.byType(ListView).first, const Offset(0, -400));
+        await t.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 50)));
+        await t.pump(const Duration(milliseconds: 100));
+      }
       expect(t.takeException(), isNull);
       await show(t, const SettingsScreen(), scale: 2, theme: theme);
       for (var i = 0; i < 12; i++) {
