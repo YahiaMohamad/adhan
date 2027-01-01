@@ -7,6 +7,7 @@ import '../screens/publisher_screen.dart';
 import '../services/family_catalog.dart';
 import '../services/insider.dart';
 import '../services/system_channel.dart';
+import '../theme/app_theme.dart';
 import 'brand.dart';
 
 /// The end of the home screen: why the app is called ميقات, our other apps,
