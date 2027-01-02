@@ -71,6 +71,39 @@ object NextPrayer {
         return digits("$h:$m") + (if (h24 < 12) " ص" else " م")
     }
 
+    private val HIJRI_MONTHS = arrayOf(
+        "محرم", "صفر", "ربيع الأول", "ربيع الآخر", "جمادى الأولى", "جمادى الآخرة",
+        "رجب", "شعبان", "رمضان", "شوال", "ذو القعدة", "ذو الحجة"
+    )
+
+    /** Today in the Umm al-Qura calendar, or "" below Android 7. */
+    fun hijriToday(): String {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return ""
+        val cal = android.icu.util.IslamicCalendar()
+        cal.calculationType = android.icu.util.IslamicCalendar.CalculationType.ISLAMIC_UMALQURA
+        cal.timeInMillis = System.currentTimeMillis()
+        val day = cal.get(android.icu.util.Calendar.DAY_OF_MONTH)
+        val month = HIJRI_MONTHS[cal.get(android.icu.util.Calendar.MONTH)]
+        val year = cal.get(android.icu.util.Calendar.YEAR)
+        return digits("$day") + " " + month + " " + digits("$year")
+    }
+
+    private fun withDate(label: String): String {
+        val date = hijriToday()
+        return if (date.isEmpty()) label else "$label · $date"
+    }
+
+    /** When what is shown next goes stale: the prayer passes, or the day ends. */
+    fun staleAt(prayerAt: Long): Long {
+        val midnight = Calendar.getInstance().apply {
+            add(Calendar.DAY_OF_MONTH, 1)
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 1)
+        }.timeInMillis
+        return minOf(prayerAt + 3_000, midnight)
+    }
+
     private fun openApp(c: Context, code: Int): PendingIntent {
         val launch = c.packageManager.getLaunchIntentForPackage(c.packageName)
             ?: Intent(c, MainActivity::class.java)
@@ -95,7 +128,7 @@ object NextPrayer {
         else @Suppress("DEPRECATION") Notification.Builder(c)
         b.setSmallIcon(if (icon != 0) icon else c.applicationInfo.icon)
             .setContentTitle("${n.name} ${clock12(n.show)}")
-            .setContentText("الصلاة الجاية")
+            .setContentText(withDate("الصلاة الجاية"))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setShowWhen(true)
@@ -118,6 +151,7 @@ object NextPrayer {
             val mgr = AppWidgetManager.getInstance(c)
             val rv = RemoteViews(c.packageName, R.layout.widget_next_prayer)
             val n = next(c)
+            rv.setTextViewText(R.id.w_label, withDate("الصلاة الجاية"))
             if (n == null) {
                 rv.setTextViewText(R.id.w_name, "افتح ميقات")
                 rv.setTextViewText(R.id.w_time, "")
@@ -153,7 +187,7 @@ object NextPrayer {
             }
             rv.setOnClickPendingIntent(R.id.w_root, openApp(c, 12))
             mgr.updateAppWidget(ids, rv)
-            if (n != null) redrawAt(c, n.at + 3_000)
+            if (n != null) redrawAt(c, staleAt(n.at))
         } catch (e: Exception) {
         }
     }

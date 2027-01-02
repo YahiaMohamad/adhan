@@ -123,7 +123,7 @@ class KeepAliveService : Service() {
         NextPrayer.updateWidgets(this)
         tick.removeCallbacksAndMessages(null)
         val next = NextPrayer.next(this)
-        val wait = if (next != null) (next.at - System.currentTimeMillis() + 3000).coerceIn(5_000L, 6 * 3_600_000L)
+        val wait = if (next != null) (NextPrayer.staleAt(next.at) - System.currentTimeMillis()).coerceIn(5_000L, 6 * 3_600_000L)
         else 3_600_000L
         tick.postDelayed({ update() }, wait)
     }

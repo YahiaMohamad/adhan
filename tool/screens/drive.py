@@ -396,6 +396,31 @@ def quiet():
     shot('51_ringing_quiet', 3)
 
 
+if os.environ.get('ONLY') == 'date':
+    def date_only():
+        step('onboarding', onboarding)
+        step('home', home)
+        step('widget', widget)
+        launch()
+        time.sleep(3)
+        tap('الإعدادات', wait=3)
+        for _ in range(6):
+            if find('إشعار الصلاة الجاية'):
+                break
+            scroll(600)
+        scroll(300)
+        b = find('إشعار الصلاة الجاية')
+        # The card holds the switch (upper half) and the widget row.
+        shell(f'input tap {(b[0] + b[2]) // 2} {b[1] + 70}')
+        time.sleep(3)
+        shot('62_switch_on')
+        shell('input keyevent 3')
+        shell('cmd statusbar expand-notifications')
+        shot('63_shade_next', 3)
+    step('date', date_only)
+    open(f'{OUT}/crash.txt', 'w').write(shell('logcat -d -b crash | tail -80'))
+    sys.exit(0)
+
 if os.environ.get('ONLY') == 'logo':
     def logo_only():
         step('onboarding', onboarding)
