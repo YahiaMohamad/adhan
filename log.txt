@@ -1,0 +1,65 @@
+shot 01_splash
+LABELS [' ميقات', ' ﴿ إِنَّ الصَّلَاةَ كَانَتْ عَلَى الْمُؤْمِنِينَ كِتَابًا مَّوْقُوتًا ﴾', ' النساء ١٠٣', ' يلا نبدأ']
+shot 02_welcome
+shot 03_how
+shot 04_voice
+shot 05_muadhin_list
+shot 05b_muadhin_egypt
+shot 05c_muadhin_more
+shot 06_muadhin_downloaded
+shot 07_voice_done
+shot 08_permissions
+shot 09_permissions_done
+shot 09b_account
+shot 09c_google
+SIGNIN   mCurrentFocus=Window{248e704 u0 com.salahpath.app.adhan/com.salahpath.app.adhan_app.MainActivity}
+ 01-02 11:28:44.999  5117  5175 W Auth.Api.Credentials: 	at dlqc.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):7)
+01-02 11:28:44.999  5117  5175 W Auth.Api.Credentials: 	at dlpk.execute(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+01-02 11:28:44.999  5117  5175 W Auth.Api.Credentials: 	at dlnv.h(:com.google.android.gms@231818047@23.18.18 (190800-535401451):1)
+01-02 11:28:44.999  5117  5175 W Auth.Api.Credentials: 	at dlnv.l(:com.google.android.gms@231818047@23.18.18 (190800-535401451):10)
+01-02 11:28:44.999  5117  5175 W Auth.Api.Credentials: 	at dlnv.p(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+01-02 11:28:44.999  5117  5175 W Auth.Api.Credentials: 	at dlpi.d(:com.google.android.gms@231818047@23.18.18 (190800-535401451):4)
+01-02 11:28:44.999  5117  5175 W Auth.Api.Credentials: 	at dlqs.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):8)
+01-02 11:28:44.999  5117  5175 W Auth.Api.Credentials: 	at aced.c(:com.google.android.gms@231818047@23.18.18 (190800-535401451):6)
+01-02 11:28:44.999  5117  5175 W Auth.Api.Credentials: 	at aced.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):7)
+01-02 11:28:44.999  5117  5175 W Auth.Api.Credentials: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+01-02 11:28:44.999  5117  5175 W Auth.Api.Credentials: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+01-02 11:28:44.999  5117  5175 W Auth.Api.Credentials: 	at acjn.run(:com.google.android.gms@231818047@23.18.18 (190800-535401451):0)
+01-02 11:28:44.999  5117  5175 W Auth.Api.Credentials: 	at java.lang.Thread.run(Thread.java:1012)
+01-02 11:28:45.004   525   525 I GetRequestSession: Status changed for: ComponentInfo{com.google.android.gms/com.google.android.gms.auth.api.credentials.credman.service.GoogleIdService}, with status: CANCELED, and source: REMOTE_PROVIDER
+01-02 11:28:45.007  5702  5702 I CredManProvService: GetCredentialResponse error returned from framework
+
+shot 10_home_update_banner
+shot 11_update_sheet
+shot 12_home
+shot 13_home_footer
+shot 66_settings
+shot 67_settings_more
+shot 68_readiness_bottom
+SERVICE 3
+
+PLAYERS 
+WAKE Wake Locks: size=0
+
+Suspend Blockers: size=5
+  PowerManagerService.Booting: ref count=0 []
+  PowerManagerService.WakeLocks: ref count=0 []
+  PowerManagerService.Display: ref count=1 [holding display: (01-02 09:25:15.276)]
+  PowerManagerService.Broadcasts: ref count=0 []
+
+/sdcard/f10.png: 1 file pulled, 0 skipped. 43.4 MB/s (44993 bytes in 0.001s)
+/sdcard/f11.png: 1 file pulled, 0 skipped. 25.0 MB/s (44993 bytes in 0.002s)
+/sdcard/f12.png: 1 file pulled, 0 skipped. 28.3 MB/s (67340 bytes in 0.002s)
+/sdcard/f13.png: 1 file pulled, 0 skipped. 1.6 MB/s (67340 bytes in 0.041s)
+/sdcard/f14.png: 1 file pulled, 0 skipped. 98.1 MB/s (109956 bytes in 0.001s)
+/sdcard/f15.png: 1 file pulled, 0 skipped. 103.3 MB/s (110671 bytes in 0.001s)
+/sdcard/f16.png: 1 file pulled, 0 skipped. 87.5 MB/s (110671 bytes in 0.001s)
+/sdcard/f17.png: 1 file pulled, 0 skipped. 114.7 MB/s (110671 bytes in 0.001s)
+/sdcard/f18.png: 1 file pulled, 0 skipped. 95.5 MB/s (110671 bytes in 0.001s)
+/sdcard/f19.png: 1 file pulled, 0 skipped. 109.5 MB/s (110671 bytes in 0.001s)
+/sdcard/f20.png: 1 file pulled, 0 skipped. 92.8 MB/s (110671 bytes in 0.001s)
+/sdcard/f21.png: 1 file pulled, 0 skipped. 106.3 MB/s (140262 bytes in 0.001s)
+/sdcard/f22.png: 1 file pulled, 0 skipped. 111.4 MB/s (140262 bytes in 0.001s)
+/sdcard/f23.png: 1 file pulled, 0 skipped. 112.7 MB/s (140262 bytes in 0.001s)
+/sdcard/f24.png: 1 file pulled, 0 skipped. 112.3 MB/s (140262 bytes in 0.001s)
+/sdcard/f25.png: 1 file pulled, 0 skipped. 116.0 MB/s (140262 bytes in 0.001s)
