@@ -83,6 +83,7 @@ class KeepAliveService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+        startSilence() // keeps phones that freeze background apps from missing the adhan
         tick.removeCallbacksAndMessages(null)
         tick.postDelayed({ update() }, 1000)
         return START_STICKY
@@ -114,9 +115,6 @@ class KeepAliveService : Service() {
 
     /** Swaps in the current notification and plans the next swap for when the prayer passes. */
     private fun update() {
-        // The silent loop keeps the processor awake all day, so it is only for
-        // whoever switched protection on, not for the notification alone.
-        if (isEnabled(this)) startSilence() else stopSilence()
         try {
             val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             nm.notify(7002, buildNotification())
