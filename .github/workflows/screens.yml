@@ -55,7 +55,7 @@ jobs:
             adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false
             adb shell am broadcast -a com.android.systemui.demo -e command battery -e level 100 -e plugged false
             adb install build/app/outputs/flutter-apk/app-release.apk
-            mkdir -p shots && python3 tool/screens/drive.py 2>&1 | tee shots/log.txt
+            mkdir -p shots && ONLY=settings python3 tool/screens/drive.py 2>&1 | tee shots/log.txt
       - name: Publish screenshots to their own branch
         if: always()
         run: |
