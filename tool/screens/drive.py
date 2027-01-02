@@ -372,6 +372,39 @@ def fajr():
     print('CHANNEL', shell('dumpsys notification | grep -i "adhan_keepalive" | head -5'), flush=True)
 
 
+def quiet():
+    shell('input keyevent 3')
+    time.sleep(3)
+    print('SERVICE-HOME', shell(f'dumpsys activity services {PKG} | grep -c KeepAliveService'), flush=True)
+    shell('cmd statusbar expand-notifications')
+    shot('50_shade_quiet', 3)
+    shell('cmd statusbar collapse')
+    launch()
+    time.sleep(3)
+    tap('الإعدادات', wait=3)
+    for _ in range(4):
+        if find('جرّب الأذان'):
+            break
+        scroll(600)
+    tap('جرّب الأذان', wait=1)
+    shell('input keyevent 3')
+    shell('input keyevent 26')
+    time.sleep(25)
+    print('RINGING', shell(f'dumpsys activity services {PKG} | grep -E "ServiceRecord|isForeground"'), flush=True)
+    shell('input keyevent 26')
+    shell('wm dismiss-keyguard')
+    shot('51_ringing_quiet', 3)
+
+
+if os.environ.get('ONLY') == 'quiet':
+    def quiet_only():
+        step('onboarding', onboarding)
+        step('home', home)
+        quiet()
+    step('quiet', quiet_only)
+    open(f'{OUT}/crash.txt', 'w').write(shell('logcat -d -b crash | tail -80'))
+    sys.exit(0)
+
 if os.environ.get('ONLY') == 'fajr':
     def fajr_only():
         step('onboarding', onboarding)

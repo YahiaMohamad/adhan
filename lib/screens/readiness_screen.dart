@@ -219,7 +219,7 @@ class _ReadinessScreenState extends State<ReadinessScreen>
               value: _keep,
               title: const Text('تشغيل الحماية'),
               subtitle: const Text(
-                  'بتخلي الموبايل ميوقفش التطبيق ويفوّت الأذان. بتستهلك بطارية أكتر شوية. اقفلها لو موبايلك بيرن في وقته من غيرها.'),
+                  'مقفولة من الأول. شغّلها لو الأذان اتأخر أو مارنّش. بيظهر معاها إشعار «ميقات شغّال» وبتستهلك بطارية أكتر شوية.'),
               onChanged: (v) async {
                 await SystemChannel.setKeepAlive(v);
                 _refresh();

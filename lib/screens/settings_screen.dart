@@ -258,19 +258,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 await SystemChannel.setNextNotif(v);
               },
             ),
-            // Android insists on a notification while the app guards the
-            // adhan; only the phone's settings can hide it.
-            if (!_nextNotif) ...[
-              divider,
-              ListTile(
-                leading: const Icon(Icons.notifications_off_outlined),
-                title: const Text('اخفي إشعار «ميقات شغّال»'),
-                subtitle: const Text(
-                    'هتتفتح صفحته، اقفله من هناك. الأذان يفضل شغّال.'),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: SystemChannel.openKeepAliveChannel,
-              ),
-            ],
             divider,
             ListTile(
               leading: const Icon(Icons.widgets_outlined),

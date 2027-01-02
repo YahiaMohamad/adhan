@@ -203,8 +203,8 @@ class SystemChannel {
   static Future<bool> openBatteryList() => _bool('openBatteryList');
 
   /// The quiet "app is running" service that keeps the process alive.
-  static Future<bool> keepAliveOn() => _bool('keepAliveOn', true);
-  static Future<bool> keepAliveSync() => _bool('keepAliveSync', true);
+  static Future<bool> keepAliveOn() => _bool('keepAliveOn', false);
+  static Future<bool> keepAliveSync() => _bool('keepAliveSync', false);
   static Future<void> setKeepAlive(bool on) async {
     try {
       await _ch.invokeMethod('setKeepAlive', on);
@@ -254,12 +254,6 @@ class SystemChannel {
   static Future<void> setSchedule(String json) async {
     try {
       await _ch.invokeMethod('setSchedule', json);
-    } catch (_) {}
-  }
-
-  static Future<void> openKeepAliveChannel() async {
-    try {
-      await _ch.invokeMethod('openKeepAliveChannel');
     } catch (_) {}
   }
 

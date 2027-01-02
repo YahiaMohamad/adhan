@@ -132,8 +132,18 @@ class KeepAliveService : Service() {
         @Volatile
         private var instance: KeepAliveService? = null
 
-        /** The prayer list or the setting changed: redraw now. */
+        /**
+         * The service exists only for someone who asked for it: the protection
+         * switch, or the next-prayer notification. Otherwise no notification.
+         */
+        private fun wanted(c: Context) = isEnabled(c) || NextPrayer.notifOn(c)
+
+        /** The prayer list or a setting changed: redraw now. */
         fun repost(c: Context) {
+            if (!wanted(c)) {
+                c.stopService(Intent(c, KeepAliveService::class.java))
+                return
+            }
             val i = instance
             if (i != null) Handler(Looper.getMainLooper()).post { i.update() } else start(c)
         }
@@ -148,19 +158,19 @@ class KeepAliveService : Service() {
                     NotificationChannel(CHANNEL, "التطبيق شغال", NotificationManager.IMPORTANCE_MIN)
                 )
         }
-        private const val ON = "keepalive_on2"
+        private const val ON = "keepalive_on3"
 
         fun isEnabled(c: Context) =
-            c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(ON, true)
+            c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(ON, false)
 
         fun setEnabled(c: Context, on: Boolean) {
             c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(ON, on).apply()
-            if (on) start(c) else c.stopService(Intent(c, KeepAliveService::class.java))
+            repost(c)
         }
 
-        /** Starts the service unless the user switched it off. Never throws. */
+        /** Starts the service if the user asked for it. Never throws. */
         fun start(c: Context) {
-            if (!isEnabled(c)) return
+            if (!wanted(c)) return
             try {
                 val i = Intent(c, KeepAliveService::class.java)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) c.startForegroundService(i)

@@ -1,5 +1,6 @@
 package com.salahpath.app.adhan_app
 
+import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -152,7 +153,26 @@ object NextPrayer {
             }
             rv.setOnClickPendingIntent(R.id.w_root, openApp(c, 12))
             mgr.updateAppWidget(ids, rv)
+            if (n != null) redrawAt(c, n.at + 3_000)
         } catch (e: Exception) {
+        }
+    }
+
+    /**
+     * Redraws the widget once this prayer has passed, with no service running.
+     * RTC does not wake the phone: the redraw happens when it is next awake.
+     */
+    private fun redrawAt(c: Context, at: Long) {
+        val am = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val pi = PendingIntent.getBroadcast(
+            c, 13,
+            Intent(c, NextPrayerWidget::class.java).setAction(NextPrayerWidget.REDRAW),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        try {
+            am.setExact(AlarmManager.RTC, at, pi)
+        } catch (e: SecurityException) {
+            am.set(AlarmManager.RTC, at, pi)
         }
     }
 
