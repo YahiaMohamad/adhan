@@ -6,6 +6,7 @@ import '../services/system_channel.dart';
 import '../services/time_service.dart';
 import '../widgets/app_bar_actions.dart';
 import '../widgets/muadhin_sheet.dart';
+import 'diag_screen.dart';
 
 /// Everything the adhan needs from the phone, each checked for real by the
 /// app (never ticked by the user), with a button that fixes it.
@@ -285,6 +286,17 @@ class _ReadinessScreenState extends State<ReadinessScreen>
               textAlign: TextAlign.center,
               style: text.bodySmall
                   ?.copyWith(color: scheme.onSurfaceVariant, height: 1.6)),
+          const SizedBox(height: 14),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.receipt_long_rounded),
+              title: const Text('تقرير الأذان'),
+              subtitle: const Text('رنّ امتى، ولو فاتك إيه اللي منعه'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => const DiagScreen())),
+            ),
+          ),
         ],
       ),
     );

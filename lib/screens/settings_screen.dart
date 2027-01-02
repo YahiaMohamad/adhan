@@ -1,11 +1,8 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import '../models/muadhin.dart';
 import '../services/account.dart';
 import '../services/alarm_service.dart';
-import '../services/download_service.dart';
 import '../services/settings_service.dart';
 import '../services/system_channel.dart';
 import '../theme/app_theme.dart';
@@ -14,7 +11,6 @@ import '../widgets/app_bar_actions.dart';
 import '../widgets/muadhin_sheet.dart';
 import '../services/update_service.dart';
 import '../widgets/update_widgets.dart';
-import 'diag_screen.dart';
 import 'help_screen.dart';
 import 'publisher_screen.dart';
 import 'readiness_screen.dart';
@@ -30,10 +26,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Muadhin? _muadhin;
   FajrSound? _fajr;
   int _sunrise = 0;
-  StreamSubscription<void>? _endedSub;
-
-  /// 'normal' or 'fajr' while a preview is playing, else null.
-  String? _previewing;
   String _version = '';
   bool _nextNotif = false;
   String? _email;
@@ -54,40 +46,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (mounted) setState(() => _email = v);
     });
     AlarmService.changes.addListener(_reload);
-    _endedSub = SystemChannel.onPreviewEnded.listen((_) {
-      if (mounted) setState(() => _previewing = null);
-    });
     _reload();
   }
 
   @override
   void dispose() {
     AlarmService.changes.removeListener(_reload);
-    _endedSub?.cancel();
-    SystemChannel.previewStop();
     super.dispose();
-  }
-
-  /// Plays the selected voice on the alarm stream, the same one the adhan uses.
-  Future<void> _preview({required bool fajr}) async {
-    final key = fajr ? 'fajr' : 'normal';
-    if (_previewing == key) {
-      await SystemChannel.previewStop();
-      if (mounted) setState(() => _previewing = null);
-      return;
-    }
-    final m = _muadhin ?? await SettingsService.getMuadhin();
-    final f = fajr
-        ? _fajr ?? await SettingsService.getFajrSound()
-        : FajrSound(m, withPhrase: false);
-    setState(() => _previewing = key);
-    final local = await DownloadService.downloadedPath(f.fileName);
-    final ok = await SystemChannel.previewStart(local ?? f.url);
-    if (!mounted) return;
-    if (!ok) {
-      setState(() => _previewing = null);
-      _snack('محتاج نت عشان تسمعه. جرّب لما يكون فيه.');
-    }
   }
 
   Future<void> _reload() async {
@@ -115,14 +80,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
     await _reload();
     await AlarmService.scheduleDailyPrayers(); // re-arm with the new file
-  }
-
-  Future<void> _test() async {
-    final ok = await AlarmService.scheduleTestAdhan(seconds: 10);
-    if (!mounted) return;
-    _snack(ok
-        ? 'الأذان هيشتغل بعد ١٠ ثواني. اقفل الشاشة وجرّب.'
-        : 'اختار المؤذن الأول.');
   }
 
   Future<void> _toggleAccount() async {
@@ -197,94 +154,56 @@ class _SettingsScreenState extends State<SettingsScreen> {
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => _openVoices(fajr: true),
             ),
-            divider,
-            ListTile(
-              leading: const Icon(Icons.volume_up_rounded),
-              title: const Text('معاينة الأذان بصوت المنبه'),
-              subtitle: const Text('اسمعه بنفس الصوت اللي هيشتغل بيه، وظبط الصوت وانت سامع'),
-              trailing: Icon(_previewing == 'normal'
-                  ? Icons.stop_circle_outlined
-                  : Icons.play_circle_outline_rounded),
-              onTap: () => _preview(fajr: false),
-            ),
-            divider,
-            ListTile(
-              leading: const Icon(Icons.nightlight_round),
-              title: const Text('معاينة أذان الفجر'),
-              subtitle: Text((_fajr?.withPhrase ?? true)
-                  ? 'فيه «الصلاة خير من النوم»'
-                  : 'من غير «الصلاة خير من النوم»'),
-              trailing: Icon(_previewing == 'fajr'
-                  ? Icons.stop_circle_outlined
-                  : Icons.play_circle_outline_rounded),
-              onTap: () => _preview(fajr: true),
-            ),
-            divider,
-            ListTile(
-              leading: const Icon(Icons.play_circle_outline_rounded),
-              title: const Text('جرّب الأذان'),
-              subtitle: const Text('بعد ١٠ ثواني'),
-              onTap: _test,
-            ),
           ]),
         ),
         const SizedBox(height: 10),
-        AlarmVolumeBar(active: _previewing != null),
-        const SizedBox(height: 10),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text('تنبيه الشروق',
-                    style: Theme.of(context).textTheme.titleMedium),
-                const SizedBox(height: 10),
-                SegmentedButton<int>(
-                  showSelectedIcon: false,
-                  direction: vertical ? Axis.vertical : Axis.horizontal,
-                  style: vertical
-                      ? SegmentedButton.styleFrom(
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16)))
-                      : null,
-                  segments: const [
-                    ButtonSegment(value: 0, label: Text('مقفول')),
-                    ButtonSegment(value: 1, label: Text('صامت')),
-                    ButtonSegment(value: 2, label: Text('عصافير')),
-                  ],
-                  selected: {_sunrise},
-                  onSelectionChanged: (v) async {
-                    setState(() => _sunrise = v.first);
-                    await SystemChannel.setSunriseMode(v.first);
-                  },
-                ),
-              ],
-            ),
-          ),
-        ),
+        const AlarmVolumeBar(active: false),
         const SizedBox(height: 10),
         Card(
           child: Column(children: [
             _PageTile(
               icon: Icons.verified_user_outlined,
               title: 'جاهزية الأذان',
-              subtitle: 'اتأكد إن الموبايل مش هيمنع الأذان، وجرّبه',
+              subtitle: 'اتأكد إنه هيرن، جرّبه، وشوف تقريره',
               onTap: () => _open(const ReadinessScreen()),
-            ),
-            divider,
-            _PageTile(
-              icon: Icons.receipt_long_rounded,
-              title: 'تقرير الأذان',
-              subtitle: 'رنّ امتى، ولو فاتك إيه اللي منعه',
-              onTap: () => _open(const DiagScreen()),
             ),
           ]),
         ),
         const SizedBox(height: 18),
-        const _SectionLabel('على شاشة موبايلك'),
+        const _SectionLabel('التنبيهات والويدجت'),
         Card(
           child: Column(children: [
+            Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text('تنبيه الشروق',
+                      style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 10),
+                  SegmentedButton<int>(
+                    showSelectedIcon: false,
+                    direction: vertical ? Axis.vertical : Axis.horizontal,
+                    style: vertical
+                        ? SegmentedButton.styleFrom(
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16)))
+                        : null,
+                    segments: const [
+                      ButtonSegment(value: 0, label: Text('مقفول')),
+                      ButtonSegment(value: 1, label: Text('صامت')),
+                      ButtonSegment(value: 2, label: Text('عصافير')),
+                    ],
+                    selected: {_sunrise},
+                    onSelectionChanged: (v) async {
+                      setState(() => _sunrise = v.first);
+                      await SystemChannel.setSunriseMode(v.first);
+                    },
+                  ),
+                ],
+              ),
+            ),
+            divider,
             SwitchListTile(
               secondary: const Icon(Icons.timer_outlined),
               value: _nextNotif,

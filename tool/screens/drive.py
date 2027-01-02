@@ -321,9 +321,12 @@ def lockscreen():
     fresh()
     tap('الإعدادات', wait=3)
     for _ in range(4):
-        if find('جرّب الأذان'):
+        if find('جاهزية الأذان'):
             break
         scroll(500)
+    tap('جاهزية الأذان', wait=3)
+    scroll()
+    scroll()
     tap('جرّب الأذان', wait=1)
     shell('input keyevent 26')  # screen off
     shot('22_ringing_locked', 25)
@@ -384,9 +387,12 @@ def quiet():
     time.sleep(3)
     tap('الإعدادات', wait=3)
     for _ in range(4):
-        if find('جرّب الأذان'):
+        if find('جاهزية الأذان'):
             break
-        scroll(600)
+        scroll(500)
+    tap('جاهزية الأذان', wait=3)
+    scroll()
+    scroll()
     tap('جرّب الأذان', wait=1)
     shell('input keyevent 3')
     shell('input keyevent 26')
@@ -456,6 +462,23 @@ if os.environ.get('ONLY') == 'logo':
         time.sleep(5)
         shot('61_home')
     step('logo', logo_only)
+    open(f'{OUT}/crash.txt', 'w').write(shell('logcat -d -b crash | tail -80'))
+    sys.exit(0)
+
+if os.environ.get('ONLY') == 'settings':
+    def settings_only():
+        step('onboarding', onboarding)
+        step('home', home)
+        tap('الإعدادات', wait=3)
+        shot('66_settings')
+        scroll(700)
+        shot('67_settings_more')
+        scroll(-2000)
+        tap('جاهزية الأذان', wait=3)
+        scroll()
+        scroll()
+        shot('68_readiness_bottom')
+    step('settings', settings_only)
     open(f'{OUT}/crash.txt', 'w').write(shell('logcat -d -b crash | tail -80'))
     sys.exit(0)
 
