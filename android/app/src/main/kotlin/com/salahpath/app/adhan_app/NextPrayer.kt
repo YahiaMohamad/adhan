@@ -93,6 +93,9 @@ object NextPrayer {
         return if (date.isEmpty()) label else "$label · $date"
     }
 
+    /** Sunrise is not a prayer, so it is not called one. */
+    private fun nextLabel(e: Entry?) = if (e?.name == "الشروق") "الجاي" else "الصلاة الجاية"
+
     /** When what is shown next goes stale: the prayer passes, or the day ends. */
     fun staleAt(prayerAt: Long): Long {
         val midnight = Calendar.getInstance().apply {
@@ -128,7 +131,7 @@ object NextPrayer {
         else @Suppress("DEPRECATION") Notification.Builder(c)
         b.setSmallIcon(if (icon != 0) icon else c.applicationInfo.icon)
             .setContentTitle("${n.name} ${clock12(n.show)}")
-            .setContentText(withDate("الصلاة الجاية"))
+            .setContentText(withDate(nextLabel(n)))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setShowWhen(true)
@@ -151,7 +154,7 @@ object NextPrayer {
             val mgr = AppWidgetManager.getInstance(c)
             val rv = RemoteViews(c.packageName, R.layout.widget_next_prayer)
             val n = next(c)
-            rv.setTextViewText(R.id.w_label, withDate("الصلاة الجاية"))
+            rv.setTextViewText(R.id.w_label, withDate(nextLabel(n)))
             if (n == null) {
                 rv.setTextViewText(R.id.w_name, "افتح ميقات")
                 rv.setTextViewText(R.id.w_time, "")
@@ -165,17 +168,17 @@ object NextPrayer {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
                     rv.setChronometerCountDown(R.id.w_count, true)
                 }
-                // All five prayers of that day: the passed ones faded, the
+                // That day's prayers and sunrise: the passed ones faded, the
                 // coming one in gold.
                 val day = Calendar.getInstance().apply { timeInMillis = n.at }
                 val same = entries(c).filter {
                     val d = Calendar.getInstance().apply { timeInMillis = it.at }
                     d.get(Calendar.DAY_OF_YEAR) == day.get(Calendar.DAY_OF_YEAR) &&
-                        d.get(Calendar.YEAR) == day.get(Calendar.YEAR) && it.name != "الشروق"
-                }.take(5)
-                val nameIds = intArrayOf(R.id.w_n1, R.id.w_n2, R.id.w_n3, R.id.w_n4, R.id.w_n5)
-                val timeIds = intArrayOf(R.id.w_t1, R.id.w_t2, R.id.w_t3, R.id.w_t4, R.id.w_t5)
-                for (i in 0 until 5) {
+                        d.get(Calendar.YEAR) == day.get(Calendar.YEAR)
+                }.take(6)
+                val nameIds = intArrayOf(R.id.w_n1, R.id.w_n2, R.id.w_n3, R.id.w_n4, R.id.w_n5, R.id.w_n6)
+                val timeIds = intArrayOf(R.id.w_t1, R.id.w_t2, R.id.w_t3, R.id.w_t4, R.id.w_t5, R.id.w_t6)
+                for (i in 0 until 6) {
                     val e = same.getOrNull(i)
                     rv.setTextViewText(nameIds[i], e?.name ?: "")
                     rv.setTextViewText(timeIds[i], e?.let { clock12(it.show).replace(" ص", "ص").replace(" م", "م") } ?: "")
@@ -214,5 +217,6 @@ object NextPrayer {
     fun refresh(c: Context) {
         updateWidgets(c)
         KeepAliveService.repost(c)
+        SunriseAlert.schedule(c)
     }
 }

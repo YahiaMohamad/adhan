@@ -1,3 +1,4 @@
+import subprocess
 """Drives the installed app on an emulator and saves screenshots."""
 import re, subprocess, time, os, sys
 
@@ -411,12 +412,33 @@ if os.environ.get('ONLY') == 'date':
         scroll(300)
         b = find('إشعار الصلاة الجاية')
         # The card holds the switch (upper half) and the widget row.
-        shell(f'input tap {(b[0] + b[2]) // 2} {b[1] + 70}')
+        shell(f'input tap {(b[0] + b[2]) // 2} {b[1] + (b[3] - b[1]) // 4}')
         time.sleep(3)
         shot('62_switch_on')
         shell('input keyevent 3')
         shell('cmd statusbar expand-notifications')
         shot('63_shade_next', 3)
+        shell('cmd statusbar collapse')
+        launch()
+        time.sleep(3)
+        for _ in range(3):
+            scroll(-1500)
+        for _ in range(6):
+            if find('عصافير'):
+                break
+            scroll(500)
+        scroll(300)
+        tap('عصافير', wait=3)
+        shot('64_sunrise_setting')
+        print('SUNRISE', shell("dumpsys alarm | grep -B2 -A4 SunriseReceiver | head -20"), flush=True)
+        # Ring the sunrise now, as the system would.
+        subprocess.run(['adb', 'root'], check=False)
+        time.sleep(5)
+        print('BROADCAST', shell(f'am broadcast -n {PKG}/{PKG.replace(".adhan", ".adhan_app")}.SunriseReceiver --el at $(date +%s)000'), flush=True)
+        shell('input keyevent 3')
+        shell('cmd statusbar expand-notifications')
+        shot('65_sunrise_note', 3)
+        print('NOTE', shell('dumpsys notification | grep -E "sunrise_birds|android.title" | head'), flush=True)
     step('date', date_only)
     open(f'{OUT}/crash.txt', 'w').write(shell('logcat -d -b crash | tail -80'))
     sys.exit(0)

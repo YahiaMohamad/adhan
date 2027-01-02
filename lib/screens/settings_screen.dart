@@ -29,6 +29,7 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   Muadhin? _muadhin;
   FajrSound? _fajr;
+  int _sunrise = 0;
   StreamSubscription<void>? _endedSub;
 
   /// 'normal' or 'fajr' while a preview is playing, else null.
@@ -42,6 +43,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     super.initState();
     SystemChannel.appVersion().then((v) {
       if (mounted) setState(() => _version = v);
+    });
+    SystemChannel.sunriseMode().then((v) {
+      if (mounted) setState(() => _sunrise = v);
     });
     SystemChannel.nextNotifOn().then((v) {
       if (mounted) setState(() => _nextNotif = v);
@@ -226,6 +230,39 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
         const SizedBox(height: 10),
         AlarmVolumeBar(active: _previewing != null),
+        const SizedBox(height: 10),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('تنبيه الشروق',
+                    style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 10),
+                SegmentedButton<int>(
+                  showSelectedIcon: false,
+                  direction: vertical ? Axis.vertical : Axis.horizontal,
+                  style: vertical
+                      ? SegmentedButton.styleFrom(
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16)))
+                      : null,
+                  segments: const [
+                    ButtonSegment(value: 0, label: Text('مقفول')),
+                    ButtonSegment(value: 1, label: Text('صامت')),
+                    ButtonSegment(value: 2, label: Text('عصافير')),
+                  ],
+                  selected: {_sunrise},
+                  onSelectionChanged: (v) async {
+                    setState(() => _sunrise = v.first);
+                    await SystemChannel.setSunriseMode(v.first);
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
         const SizedBox(height: 10),
         Card(
           child: Column(children: [

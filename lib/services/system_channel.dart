@@ -257,6 +257,22 @@ class SystemChannel {
     } catch (_) {}
   }
 
+  /// 0 off, 1 silent, 2 birdsong.
+  static Future<int> sunriseMode() async {
+    try {
+      return await _ch.invokeMethod<int>('sunriseMode') ?? 0;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  static Future<void> setSunriseMode(int mode) async {
+    try {
+      await _ch.invokeMethod('setSunriseMode', mode);
+      if (mode == 2) await _ch.invokeMethod('sunriseSample');
+    } catch (_) {}
+  }
+
   static Future<bool> nextNotifOn() => _bool('nextNotifOn', false);
   static Future<void> setNextNotif(bool on) async {
     try {

@@ -64,7 +64,7 @@ void main() {
     });
     await NextPrayerSync.push();
     final list = jsonDecode(sent!) as List;
-    expect(list.length, 18);
+    expect(list.length, 180);
     final first = DateTime.fromMillisecondsSinceEpoch(list.first['s'] as int);
     expect(first.day, DateTime.now().day);
     expect(list.first['n'], 'الفجر');

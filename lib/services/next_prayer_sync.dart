@@ -12,8 +12,9 @@ class NextPrayerSync {
       final now = TimeService.now();
       final offset = TimeService.offset;
       final list = <Map<String, Object>>[];
-      // Whole days, passed prayers too: the widget shows all of today's.
-      for (var day = 0; day < 3; day++) {
+      // Whole days, passed prayers too: the widget shows all of today's. A
+      // month ahead, so the sunrise note goes on without opening the app.
+      for (var day = 0; day < 30; day++) {
         final date = DateTime(now.year, now.month, now.day + day, 12);
         final times = PrayerCalculator.six(PrayerCalculator.forDate(date));
         for (var i = 0; i < 6; i++) {

@@ -73,5 +73,6 @@
         <LinearLayout style="@style/WCol"><TextView android:id="@+id/w_n3" style="@style/WName"/><TextView android:id="@+id/w_t3" style="@style/WTime"/></LinearLayout>
         <LinearLayout style="@style/WCol"><TextView android:id="@+id/w_n4" style="@style/WName"/><TextView android:id="@+id/w_t4" style="@style/WTime"/></LinearLayout>
         <LinearLayout style="@style/WCol"><TextView android:id="@+id/w_n5" style="@style/WName"/><TextView android:id="@+id/w_t5" style="@style/WTime"/></LinearLayout>
+        <LinearLayout style="@style/WCol"><TextView android:id="@+id/w_n6" style="@style/WName"/><TextView android:id="@+id/w_t6" style="@style/WTime"/></LinearLayout>
     </LinearLayout>
 </LinearLayout>

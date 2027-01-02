@@ -90,6 +90,15 @@ class MainActivity : FlutterActivity() {
                     NextPrayer.refresh(this)
                     result.success(true)
                 }
+                "sunriseMode" -> result.success(SunriseAlert.mode(this))
+                "setSunriseMode" -> {
+                    SunriseAlert.setMode(this, (call.arguments as? Int) ?: SunriseAlert.OFF)
+                    result.success(true)
+                }
+                "sunriseSample" -> {
+                    SunriseAlert.sample(this)
+                    result.success(true)
+                }
                 "nextNotifOn" -> result.success(NextPrayer.notifOn(this))
                 "setNextNotif" -> {
                     NextPrayer.setNotifOn(this, (call.arguments as? Boolean) == true)

@@ -64,6 +64,7 @@
             android:resource="@xml/next_prayer_widget_info" />
     </receiver>
     <receiver android:name=".InstallResultReceiver" android:exported="false"/>
+    <receiver android:name=".SunriseReceiver" android:exported="false"/>
     <receiver android:name=".AppUpdatedReceiver" android:exported="true">
       <intent-filter>
         <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
