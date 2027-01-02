@@ -26,6 +26,24 @@ class SettingsService {
     }
   }
 
+  static const _fajrKey = 'selected_fajr_id';
+
+  /// The Fajr choice. Never chosen: follows the muadhin, as before.
+  static Future<FajrSound> getFajrSound() async {
+    final p = await SharedPreferences.getInstance();
+    final id = p.getString(_fajrKey);
+    for (final f in FajrSound.all) {
+      if (f.id == id) return f;
+    }
+    final m = await getMuadhin();
+    return FajrSound(m, withPhrase: true);
+  }
+
+  static Future<void> setFajrSound(String id) async {
+    final p = await SharedPreferences.getInstance();
+    await p.setString(_fajrKey, id);
+  }
+
   static Future<void> setMuadhin(String id) async {
     final p = await SharedPreferences.getInstance();
     await p.setString(_muadhinKey, id);

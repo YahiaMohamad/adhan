@@ -5,6 +5,7 @@ import 'package:adhan_app/screens/home_screen.dart';
 import 'package:adhan_app/screens/publisher_screen.dart';
 import 'package:adhan_app/screens/settings_screen.dart';
 import 'package:adhan_app/services/download_service.dart';
+import 'package:adhan_app/services/settings_service.dart';
 import 'package:adhan_app/theme/app_theme.dart';
 import 'package:adhan_app/widgets/home_footer.dart';
 import 'package:adhan_app/widgets/muadhin_sheet.dart';
@@ -209,5 +210,29 @@ void main() {
     fajrWorks = true;
     await DownloadService.downloadBoth(m);
     expect(await DownloadService.filesOf(m), VoiceFiles.all);
+  });
+
+  testWidgets('Fajr is picked apart from the other prayers', (t) async {
+    // Never picked: follows the muadhin, and says whose voice is heard.
+    var f = await SettingsService.getFajrSound();
+    expect(f.fileName, Muadhin.byId('qatami').fajrFileName);
+    expect(f.label, Muadhin.byId('madina').nameArabic);
+
+    await SettingsService.setFajrSound('alafasy');
+    f = await SettingsService.getFajrSound();
+    expect(f.fileName, 'adhan_alafasy_fajr.mp3');
+    // Changing the muadhin leaves the Fajr choice alone.
+    await SettingsService.setMuadhin('husary');
+    expect((await SettingsService.getFajrSound()).id, 'alafasy');
+    // Any voice's normal adhan can be used at Fajr too.
+    await SettingsService.setFajrSound('husary:normal');
+    expect((await SettingsService.getFajrSound()).fileName, 'adhan_husary.mp3');
+
+    await show(t, const Scaffold(body: MuadhinSheet(fajr: true)));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.text('أذان الفجر'), findsOneWidget);
+    expect(find.text('فيها «الصلاة خير من النوم»'), findsOneWidget);
+    expect(t.takeException(), isNull);
+    await close(t);
   });
 }

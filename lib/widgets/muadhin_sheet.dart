@@ -13,7 +13,10 @@ import 'alarm_volume_bar.dart';
 /// both its recordings (normal + Fajr) once. Previews play on the alarm
 /// stream, so what you hear is what the adhan will sound like.
 class MuadhinSheet extends StatefulWidget {
-  const MuadhinSheet({super.key});
+  const MuadhinSheet({super.key, this.fajr = false});
+
+  /// True: picking what rings at Fajr only.
+  final bool fajr;
 
   @override
   State<MuadhinSheet> createState() => _MuadhinSheetState();
@@ -41,14 +44,16 @@ class _MuadhinSheetState extends State<MuadhinSheet> {
   }
 
   Future<void> _load() async {
-    final m = await SettingsService.getMuadhin();
+    final id = widget.fajr
+        ? (await SettingsService.getFajrSound()).id
+        : (await SettingsService.getMuadhin()).id;
     final states = {
       for (final v in Muadhin.defaultList)
         v.id: await DownloadService.filesOf(v),
     };
     if (!mounted) return;
     setState(() {
-      _selectedId = m.id;
+      _selectedId = id;
       _files.addAll(states);
     });
   }
@@ -71,9 +76,13 @@ class _MuadhinSheetState extends State<MuadhinSheet> {
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(msg)));
 
-  Future<void> _select(Muadhin m) async {
-    setState(() => _selectedId = m.id);
-    await SettingsService.setMuadhin(m.id);
+  Future<void> _select(FajrSound f) async {
+    final m = f.voice;
+    final id = widget.fajr ? f.id : m.id;
+    setState(() => _selectedId = id);
+    widget.fajr
+        ? await SettingsService.setFajrSound(id)
+        : await SettingsService.setMuadhin(id);
     if (_files[m.id] != VoiceFiles.all) await _download(m);
   }
 
@@ -94,44 +103,59 @@ class _MuadhinSheetState extends State<MuadhinSheet> {
     DownloadService.stop(m.id);
   }
 
-  Future<void> _preview(Muadhin m, {required bool fajr}) async {
-    final key = fajr ? '${m.id}:fajr' : m.id;
-    if (_playingKey == key) {
+  Future<void> _preview(FajrSound f) async {
+    if (_playingKey == f.id) {
       await SystemChannel.previewStop();
       if (mounted) setState(() => _playingKey = null);
       return;
     }
-    setState(() => _playingKey = key);
+    setState(() => _playingKey = f.id);
     // The downloaded file if there is one, otherwise stream it.
-    final local = await DownloadService.downloadedPath(
-        fajr ? m.fajrFileName : m.fileName);
-    final ok = await SystemChannel.previewStart(
-        local ?? (fajr ? m.fajrDownloadUrl : m.downloadUrl));
+    final local = await DownloadService.downloadedPath(f.fileName);
+    final ok = await SystemChannel.previewStart(local ?? f.url);
     if (!mounted) return;
     if (!ok) {
       setState(() => _playingKey = null);
-      _snack('محتاج نت عشان تسمع ${m.nameArabic}. جرّب لما يكون فيه.');
+      _snack('محتاج نت عشان تسمع ${f.voice.nameArabic}. جرّب لما يكون فيه.');
     }
   }
 
-  Widget _previewButton(Muadhin m, {required bool fajr}) {
-    final playing = _playingKey == (fajr ? '${m.id}:fajr' : m.id);
+  Widget _previewButton(FajrSound f) {
+    final playing = _playingKey == f.id;
     return TextButton.icon(
       style: TextButton.styleFrom(
         visualDensity: VisualDensity.compact,
         padding: const EdgeInsets.symmetric(horizontal: 10),
       ),
-      onPressed: () => _preview(m, fajr: fajr),
+      onPressed: () => _preview(f),
       icon: Icon(playing ? Icons.stop_circle_outlined : Icons.play_circle_outline,
           size: 20),
-      label: Text(playing ? 'وقّف' : (fajr ? 'معاينة الفجر' : 'معاينة')),
+      label: Text(playing ? 'وقّف' : 'معاينة'),
     );
   }
+
+  static const _withPhrase = 'فيها «الصلاة خير من النوم»';
+  static const _withoutPhrase = 'من غير «الصلاة خير من النوم»';
+
+  List<FajrSound> get _options => widget.fajr
+      ? FajrSound.all
+      : [for (final m in Muadhin.defaultList) FajrSound(m, withPhrase: false)];
+
+  String _groupOf(FajrSound f) => !widget.fajr
+      ? f.voice.group
+      : (f.withPhrase ? _withPhrase : _withoutPhrase);
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
+    final options = _options;
+    // A voice without its own Fajr recording plays Madinah's when it was
+    // only followed, never picked: show that one as chosen.
+    var selectedId = _selectedId;
+    if (widget.fajr && !options.any((f) => f.id == selectedId)) {
+      selectedId = 'madina';
+    }
 
     return SafeArea(
       child: Padding(
@@ -151,10 +175,12 @@ class _MuadhinSheetState extends State<MuadhinSheet> {
               ),
             ),
             const SizedBox(height: 16),
-            Text('المؤذن', style: text.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            Text(widget.fajr ? 'أذان الفجر' : 'المؤذن', style: text.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
             const SizedBox(height: 4),
             Text(
-              'أذان الفجر فيه «الصلاة خير من النوم»، واللي ملوش تسجيل فجر بنشغّل له فجر الحرم المدني. المعاينة بتشتغل بصوت المنبه، يعني نفس الصوت اللي الأذان هيطلع بيه.',
+              widget.fajr
+                  ? 'اللي تختاره هنا بيأذن الفجر بس. المعاينة بصوت المنبه، يعني نفس الصوت اللي هيطلع.'
+                  : 'للظهر والعصر والمغرب والعشاء. الفجر ليه اختيار لوحده. المعاينة بصوت المنبه، يعني نفس الصوت اللي هيطلع.',
               style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant, height: 1.5),
             ),
             const SizedBox(height: 12),
@@ -163,10 +189,11 @@ class _MuadhinSheetState extends State<MuadhinSheet> {
             Flexible(
               child: ListView.builder(
                 shrinkWrap: true,
-                itemCount: Muadhin.defaultList.length,
+                itemCount: options.length,
                 itemBuilder: (context, i) {
-                  final m = Muadhin.defaultList[i];
-                  final selected = m.id == _selectedId;
+                  final f = options[i];
+                  final m = f.voice;
+                  final selected = (widget.fajr ? f.id : m.id) == selectedId;
                   final progress = DownloadService.progress.value[m.id];
                   final status = VoiceStatus(
                     files: _files[m.id],
@@ -186,7 +213,7 @@ class _MuadhinSheetState extends State<MuadhinSheet> {
                     ),
                     child: InkWell(
                       borderRadius: BorderRadius.circular(20),
-                      onTap: () => _select(m),
+                      onTap: () => _select(f),
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(14, 12, 8, 8),
                         child: Row(
@@ -211,18 +238,14 @@ class _MuadhinSheetState extends State<MuadhinSheet> {
                                           fontWeight: selected
                                               ? FontWeight.w800
                                               : FontWeight.w600)),
-                                  const SizedBox(height: 2),
-                                  Text(m.description,
-                                      style: text.bodySmall?.copyWith(
-                                          color: scheme.onSurfaceVariant)),
+                                  if (m.group == Muadhin.mosques) ...[
+                                    const SizedBox(height: 2),
+                                    Text(m.description,
+                                        style: text.bodySmall?.copyWith(
+                                            color: scheme.onSurfaceVariant)),
+                                  ],
                                   const SizedBox(height: 4),
-                                  Wrap(
-                                    spacing: 4,
-                                    children: [
-                                      _previewButton(m, fajr: false),
-                                      _previewButton(m, fajr: true),
-                                    ],
-                                  ),
+                                  _previewButton(f),
                                 ],
                               ),
                             ),
@@ -232,7 +255,7 @@ class _MuadhinSheetState extends State<MuadhinSheet> {
                       ),
                     ),
                   );
-                  if (i > 0 && Muadhin.defaultList[i - 1].group == m.group) {
+                  if (i > 0 && _groupOf(options[i - 1]) == _groupOf(f)) {
                     return card;
                   }
                   return Column(
@@ -240,7 +263,7 @@ class _MuadhinSheetState extends State<MuadhinSheet> {
                     children: [
                       Padding(
                         padding: const EdgeInsets.fromLTRB(6, 6, 6, 8),
-                        child: Text(m.group,
+                        child: Text(_groupOf(f),
                             style: text.labelLarge?.copyWith(
                                 color: scheme.primary,
                                 fontWeight: FontWeight.w800)),

@@ -77,7 +77,10 @@ class AlarmService {
     await DownloadService.purgeInvalid();
     final Muadhin m = await SettingsService.getMuadhin();
     final normal = await DownloadService.downloadedPath(m.fileName);
-    final fajrFile = await DownloadService.downloadedPath(m.fajrFileName);
+    // The chosen Fajr sound; if it is not on the phone yet, the muadhin's own.
+    final fajr = await SettingsService.getFajrSound();
+    final fajrFile = await DownloadService.downloadedPath(fajr.fileName) ??
+        await DownloadService.downloadedPath(m.fajrFileName);
     if (normal == null && fajrFile == null) return; // no audio: no silent alarms
 
     final enabled = await SettingsService.getAdhanEnabled();

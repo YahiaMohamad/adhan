@@ -340,6 +340,47 @@ def speed():
     print('ALARMS', shell(f"dumpsys alarm | grep -c 'Alarm{{.*{pkg}'"), flush=True)
 
 
+def fajr():
+    tap('الإعدادات', wait=3)
+    for _ in range(4):
+        if find('أذان الفجر'):
+            break
+        scroll(600)
+    shot('40_settings_fajr')
+    tap('أذان الفجر', wait=3, top=True)
+    shot('41_fajr_list')
+    scroll(900)
+    shot('42_fajr_list_more')
+    back()
+    for _ in range(6):
+        if find('اخفي إشعار'):
+            break
+        scroll(600)
+    scroll(300)
+    shot('43_hide_row')
+    tap('اخفي إشعار', wait=4)
+    shot('44_channel_page')
+    # The first switch on the page is the channel's own.
+    shell('input tap 950 %d' % 600) if not tap('Show notifications', tries=2) else None
+    time.sleep(2)
+    shot('45_channel_off')
+    back()
+    shell('cmd statusbar expand-notifications')
+    shot('46_shade', 3)
+    shell('cmd statusbar collapse')
+    print('SERVICE', shell(f'dumpsys activity services {PKG} | grep -E "ServiceRecord|isForeground"'), flush=True)
+    print('CHANNEL', shell('dumpsys notification | grep -i "adhan_keepalive" | head -5'), flush=True)
+
+
+if os.environ.get('ONLY') == 'fajr':
+    def fajr_only():
+        step('onboarding', onboarding)
+        step('home', home)
+        fajr()
+    step('fajr', fajr_only)
+    open(f'{OUT}/crash.txt', 'w').write(shell('logcat -d -b crash | tail -80'))
+    sys.exit(0)
+
 if os.environ.get('ONLY') == 'widget':
     def widget_only():
         step('onboarding', onboarding)

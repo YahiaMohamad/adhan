@@ -21,6 +21,9 @@ class Muadhin {
     required this.fajrDownloadUrl,
   });
 
+  /// False for the voices whose Fajr is borrowed from the Madinah mosque.
+  bool get hasOwnFajr => fajrDownloadUrl != _haramFajr || id == 'madina';
+
   String get fileName => 'adhan_$id.mp3';
   String get fajrFileName => 'adhan_${id}_fajr.mp3';
 
@@ -185,4 +188,29 @@ class Muadhin {
 
   static Muadhin byId(String? id) =>
       defaultList.firstWhere((m) => m.id == id, orElse: () => defaultList.first);
+}
+
+/// What rings at Fajr, chosen apart from the other prayers: a voice's Fajr
+/// recording, or its normal one (without «الصلاة خير من النوم»).
+class FajrSound {
+  final Muadhin voice;
+  final bool withPhrase;
+
+  const FajrSound(this.voice, {required this.withPhrase});
+
+  String get id => withPhrase ? voice.id : '${voice.id}:normal';
+  String get fileName => withPhrase ? voice.fajrFileName : voice.fileName;
+  String get url => withPhrase ? voice.fajrDownloadUrl : voice.downloadUrl;
+
+  /// Whose voice is actually heard.
+  String get label => withPhrase && !voice.hasOwnFajr
+      ? Muadhin.byId('madina').nameArabic
+      : voice.nameArabic;
+
+  /// Everything that can be picked: real Fajr recordings first.
+  static List<FajrSound> get all => [
+        for (final m in Muadhin.defaultList)
+          if (m.hasOwnFajr) FajrSound(m, withPhrase: true),
+        for (final m in Muadhin.defaultList) FajrSound(m, withPhrase: false),
+      ];
 }

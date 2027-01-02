@@ -94,19 +94,14 @@ class KeepAliveService : Service() {
     /** The next-prayer notification, or the quiet default one. */
     private fun buildNotification(): Notification {
         NextPrayer.buildNotification(this)?.let { return it }
-        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            nm.createNotificationChannel(
-                NotificationChannel("adhan_keepalive", "التطبيق شغال", NotificationManager.IMPORTANCE_MIN)
-            )
-        }
+        createChannel(this)
         val open = PendingIntent.getActivity(
             this, 1, Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val icon = resources.getIdentifier("ic_stat_adhan", "drawable", packageName)
         val b = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Notification.Builder(this, "adhan_keepalive")
+            Notification.Builder(this, CHANNEL)
         } else {
             @Suppress("DEPRECATION")
             Notification.Builder(this)
@@ -144,6 +139,15 @@ class KeepAliveService : Service() {
         }
 
         private const val PREFS = "adhan_native"
+        const val CHANNEL = "adhan_keepalive"
+
+        fun createChannel(c: Context) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+            (c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+                .createNotificationChannel(
+                    NotificationChannel(CHANNEL, "التطبيق شغال", NotificationManager.IMPORTANCE_MIN)
+                )
+        }
         private const val ON = "keepalive_on2"
 
         fun isEnabled(c: Context) =

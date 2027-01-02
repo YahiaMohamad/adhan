@@ -28,6 +28,7 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   Muadhin? _muadhin;
+  FajrSound? _fajr;
   StreamSubscription<void>? _endedSub;
 
   /// 'normal' or 'fajr' while a preview is playing, else null.
@@ -72,11 +73,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
       return;
     }
     final m = _muadhin ?? await SettingsService.getMuadhin();
+    final f = fajr
+        ? _fajr ?? await SettingsService.getFajrSound()
+        : FajrSound(m, withPhrase: false);
     setState(() => _previewing = key);
-    final local =
-        await DownloadService.downloadedPath(fajr ? m.fajrFileName : m.fileName);
-    final ok = await SystemChannel.previewStart(
-        local ?? (fajr ? m.fajrDownloadUrl : m.downloadUrl));
+    final local = await DownloadService.downloadedPath(f.fileName);
+    final ok = await SystemChannel.previewStart(local ?? f.url);
     if (!mounted) return;
     if (!ok) {
       setState(() => _previewing = null);
@@ -86,7 +88,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _reload() async {
     final m = await SettingsService.getMuadhin();
-    if (mounted) setState(() => _muadhin = m);
+    final f = await SettingsService.getFajrSound();
+    if (mounted) {
+      setState(() {
+        _muadhin = m;
+        _fajr = f;
+      });
+    }
   }
 
   void _snack(String msg) {
@@ -95,11 +103,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ..showSnackBar(SnackBar(content: Text(msg)));
   }
 
-  Future<void> _openVoices() async {
+  Future<void> _openVoices({bool fajr = false}) async {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => const MuadhinSheet(),
+      builder: (_) => MuadhinSheet(fajr: fajr),
     );
     await _reload();
     await AlarmService.scheduleDailyPrayers(); // re-arm with the new file
@@ -179,6 +187,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             divider,
             ListTile(
+              leading: const Icon(Icons.wb_twilight_rounded),
+              title: const Text('أذان الفجر'),
+              subtitle: Text(_fajr?.label ?? ''),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => _openVoices(fajr: true),
+            ),
+            divider,
+            ListTile(
               leading: const Icon(Icons.volume_up_rounded),
               title: const Text('معاينة الأذان بصوت المنبه'),
               subtitle: const Text('اسمعه بنفس الصوت اللي هيشتغل بيه، وظبط الصوت وانت سامع'),
@@ -191,7 +207,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ListTile(
               leading: const Icon(Icons.nightlight_round),
               title: const Text('معاينة أذان الفجر'),
-              subtitle: const Text('فيه «الصلاة خير من النوم»'),
+              subtitle: Text((_fajr?.withPhrase ?? true)
+                  ? 'فيه «الصلاة خير من النوم»'
+                  : 'من غير «الصلاة خير من النوم»'),
               trailing: Icon(_previewing == 'fajr'
                   ? Icons.stop_circle_outlined
                   : Icons.play_circle_outline_rounded),
@@ -240,6 +258,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 await SystemChannel.setNextNotif(v);
               },
             ),
+            // Android insists on a notification while the app guards the
+            // adhan; only the phone's settings can hide it.
+            if (!_nextNotif) ...[
+              divider,
+              ListTile(
+                leading: const Icon(Icons.notifications_off_outlined),
+                title: const Text('اخفي إشعار «ميقات شغّال»'),
+                subtitle: const Text(
+                    'هتتفتح صفحته، اقفله من هناك. الأذان يفضل شغّال.'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: SystemChannel.openKeepAliveChannel,
+              ),
+            ],
             divider,
             ListTile(
               leading: const Icon(Icons.widgets_outlined),

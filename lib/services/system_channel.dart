@@ -257,6 +257,12 @@ class SystemChannel {
     } catch (_) {}
   }
 
+  static Future<void> openKeepAliveChannel() async {
+    try {
+      await _ch.invokeMethod('openKeepAliveChannel');
+    } catch (_) {}
+  }
+
   static Future<bool> nextNotifOn() => _bool('nextNotifOn', false);
   static Future<void> setNextNotif(bool on) async {
     try {

@@ -90,6 +90,7 @@ class MainActivity : FlutterActivity() {
                     NextPrayer.refresh(this)
                     result.success(true)
                 }
+                "openKeepAliveChannel" -> result.success(openKeepAliveChannel())
                 "nextNotifOn" -> result.success(NextPrayer.notifOn(this))
                 "setNextNotif" -> {
                     NextPrayer.setNotifOn(this, (call.arguments as? Boolean) == true)
@@ -254,6 +255,22 @@ class MainActivity : FlutterActivity() {
      * checks that it is signed with the same key as the installed app, so a
      * tampered file cannot replace it.
      */
+    /** The settings page of the "ميقات شغّال" notification alone. */
+    private fun openKeepAliveChannel(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
+        KeepAliveService.createChannel(this)
+        return try {
+            startActivity(
+                Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                    .putExtra(Settings.EXTRA_CHANNEL_ID, KeepAliveService.CHANNEL)
+            )
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
     private fun installedVersion(name: String): Long = try {
         val info = packageManager.getPackageInfo(name, 0)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.longVersionCode
