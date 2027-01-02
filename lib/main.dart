@@ -59,6 +59,11 @@ class _AdhanAppState extends State<AdhanApp> with WidgetsBindingObserver {
   int? _ringingAlarmId;
   StreamSubscription<AlarmSettings>? _ringSub;
   Timer? _clockWatch;
+
+  /// The landing page (mark, name, verse) stays long enough to be seen.
+  static const _landingFor = Duration(milliseconds: 1200);
+  bool _landed = false;
+  Timer? _landing;
   final _navigator = GlobalKey<NavigatorState>();
 
   @override
@@ -74,6 +79,9 @@ class _AdhanAppState extends State<AdhanApp> with WidgetsBindingObserver {
       if (await TimeService.refresh() && _permissionsChecked == true) {
         await AlarmService.scheduleDailyPrayers();
       }
+    });
+    _landing = Timer(_landingFor, () {
+      if (mounted) setState(() => _landed = true);
     });
     widget.boot.catchError((_) {}).then((_) => _load());
     // After the first frame, so counting never slows the start.
@@ -162,6 +170,7 @@ class _AdhanAppState extends State<AdhanApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _ringSub?.cancel();
     _clockWatch?.cancel();
+    _landing?.cancel();
     super.dispose();
   }
 
@@ -177,7 +186,7 @@ class _AdhanAppState extends State<AdhanApp> with WidgetsBindingObserver {
       return RingingScreen(alarmId: ringing, onStopped: _ringingStopped);
     }
     final checked = _permissionsChecked;
-    if (checked == null) {
+    if (checked == null || !_landed) {
       return Scaffold(
         body: Container(
           decoration: const BoxDecoration(
