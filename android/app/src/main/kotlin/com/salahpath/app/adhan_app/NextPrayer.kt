@@ -35,7 +35,7 @@ object NextPrayer {
     }
 
     fun notifOn(c: Context) =
-        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(NEXT_ON, true)
+        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(NEXT_ON, false)
 
     fun setNotifOn(c: Context, on: Boolean) {
         c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(NEXT_ON, on).apply()

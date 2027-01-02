@@ -257,7 +257,7 @@ class SystemChannel {
     } catch (_) {}
   }
 
-  static Future<bool> nextNotifOn() => _bool('nextNotifOn', true);
+  static Future<bool> nextNotifOn() => _bool('nextNotifOn', false);
   static Future<void> setNextNotif(bool on) async {
     try {
       await _ch.invokeMethod('setNextNotif', on);

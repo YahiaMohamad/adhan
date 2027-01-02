@@ -33,7 +33,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// 'normal' or 'fajr' while a preview is playing, else null.
   String? _previewing;
   String _version = '';
-  bool _nextNotif = true;
+  bool _nextNotif = false;
   String? _email;
 
   @override
