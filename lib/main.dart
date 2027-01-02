@@ -80,8 +80,12 @@ class _AdhanAppState extends State<AdhanApp> with WidgetsBindingObserver {
         await AlarmService.scheduleDailyPrayers();
       }
     });
-    _landing = Timer(_landingFor, () {
-      if (mounted) setState(() => _landed = true);
+    // Counted from the first frame, so a slow start does not eat into it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _landing = Timer(_landingFor, () {
+        if (mounted) setState(() => _landed = true);
+      });
     });
     widget.boot.catchError((_) {}).then((_) => _load());
     // After the first frame, so counting never slows the start.
