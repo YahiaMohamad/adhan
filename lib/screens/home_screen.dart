@@ -155,7 +155,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(Brand.name, style: brandStyle(24, scheme.primary)),
+        title: Row(mainAxisSize: MainAxisSize.min, children: [
+          const BrandMark(size: 36),
+          const SizedBox(width: 10),
+          Text(Brand.name, style: brandStyle(24, scheme.primary)),
+        ]),
         actions: [
           const FeedbackButton(),
           SettingsButton(onReturn: _reload),

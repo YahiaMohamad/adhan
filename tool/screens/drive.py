@@ -396,6 +396,22 @@ def quiet():
     shot('51_ringing_quiet', 3)
 
 
+if os.environ.get('ONLY') == 'logo':
+    def logo_only():
+        step('onboarding', onboarding)
+        step('home', home)
+        # The landing page is on screen very briefly: catch a few frames.
+        for i, wait in enumerate([0.2, 0.5, 0.8, 1.1, 1.5]):
+            shell(f'am force-stop {PKG}')
+            time.sleep(2)
+            launch()
+            shot(f'60_landing_{i}', wait)
+        time.sleep(5)
+        shot('61_home')
+    step('logo', logo_only)
+    open(f'{OUT}/crash.txt', 'w').write(shell('logcat -d -b crash | tail -80'))
+    sys.exit(0)
+
 if os.environ.get('ONLY') == 'quiet':
     def quiet_only():
         step('onboarding', onboarding)

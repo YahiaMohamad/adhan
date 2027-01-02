@@ -16,6 +16,7 @@ import 'services/system_channel.dart';
 import 'services/time_service.dart';
 import 'services/update_service.dart';
 import 'theme/app_theme.dart';
+import 'widgets/naming_verse.dart';
 import 'widgets/app_bar_actions.dart';
 import 'widgets/brand.dart';
 
@@ -186,14 +187,18 @@ class _AdhanAppState extends State<AdhanApp> with WidgetsBindingObserver {
               colors: [Brand.green, Brand.deep],
             ),
           ),
-          child: Stack(
-            children: [
-              const Center(child: BrandMark(size: 150, tile: false)),
-              Align(
-                alignment: const Alignment(0, 0.32),
-                child: Text(Brand.name, style: brandStyle(52, Brand.cream)),
-              ),
-            ],
+          // The mark, the name under it, the verse under the name.
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 28),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                const BrandMark(size: 140, tile: false),
+                const SizedBox(height: 8),
+                Text(Brand.name, style: brandStyle(52, Brand.cream)),
+                const SizedBox(height: 20),
+                const NamingVerse(color: Brand.cream, accent: Brand.gold),
+              ]),
+            ),
           ),
         ),
       );
