@@ -478,6 +478,25 @@ if os.environ.get('ONLY') == 'settings':
         scroll()
         scroll()
         shot('68_readiness_bottom')
+        # Battery: the notification alone must not play anything.
+        shell('input keyevent 4')
+        time.sleep(2)
+        for _ in range(3):
+            if find('إشعار الصلاة الجاية'):
+                break
+            scroll(500)
+        b = find('إشعار الصلاة الجاية')
+        tap('إشعار الصلاة الجاية', wait=8)
+        print('SERVICE', shell(f'dumpsys activity services {PKG} | grep -c KeepAliveService'), flush=True)
+        print('PLAYERS', shell('dumpsys audio | grep -E "state:started" | head'), flush=True)
+        print('WAKE', shell('dumpsys power | grep -A6 "Wake Locks:"'), flush=True)
+        # And the landing page, frame by frame.
+        shell(f'am force-stop {PKG}')
+        time.sleep(3)
+        shell(f'monkey -p {PKG} -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; '
+              'for i in $(seq 10 25); do screencap -p /sdcard/f$i.png; done')
+        for i in range(10, 26):
+            subprocess.run(['adb', 'pull', f'/sdcard/f{i}.png', f'{OUT}/60_landing_{i}.png'], check=False)
     step('settings', settings_only)
     open(f'{OUT}/crash.txt', 'w').write(shell('logcat -d -b crash | tail -80'))
     sys.exit(0)

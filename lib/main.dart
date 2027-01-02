@@ -16,9 +16,8 @@ import 'services/system_channel.dart';
 import 'services/time_service.dart';
 import 'services/update_service.dart';
 import 'theme/app_theme.dart';
-import 'widgets/naming_verse.dart';
+import 'widgets/landing_page.dart';
 import 'widgets/app_bar_actions.dart';
-import 'widgets/brand.dart';
 
 final _bootClock = Stopwatch();
 
@@ -191,30 +190,7 @@ class _AdhanAppState extends State<AdhanApp> with WidgetsBindingObserver {
     }
     final checked = _permissionsChecked;
     if (checked == null || !_landed) {
-      return Scaffold(
-        body: Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Brand.green, Brand.deep],
-            ),
-          ),
-          // The mark, the name under it, the verse under the name.
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 28),
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                const BrandMark(size: 140, tile: false),
-                const SizedBox(height: 8),
-                Text(Brand.name, style: brandStyle(52, Brand.cream)),
-                const SizedBox(height: 20),
-                const NamingVerse(color: Brand.cream, accent: Brand.gold),
-              ]),
-            ),
-          ),
-        ),
-      );
+      return const LandingPage();
     }
     if (!checked) {
       return OnboardingScreen(
