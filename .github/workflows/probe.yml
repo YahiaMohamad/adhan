@@ -7,5 +7,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - run: pip install -q faster-whisper requests "av<15"
+      - run: pip install -q faster-whisper requests "av>=15,<16"
       - run: python3 tool/probe/probe.py
