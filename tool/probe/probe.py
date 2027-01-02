@@ -13,18 +13,21 @@ for it in items:
     for f in files:
         n=f['name']; low=n.lower()
         if not low.endswith('.mp3') or float(f.get('size',0))>12e6: continue
-        text = (n+' '+str(f.get('title',''))+' '+str(f.get('creator',''))+' '+str(f.get('artist',''))).lower()
-        if any(k in text for k in ['قطامي','qatami','qetami','qtamee']) or it.startswith('Islamic_Tape-899') and n.startswith('427'):
+        text = (n+' '+str(f.get('title',''))).lower()
+        named = any(k in text for k in ['قطامي','qatami','qetami','qtamee','qtamee','qtamy'])
+        adhan = any(k in text for k in ['اذان','أذان','الأذان','الاذان','آذان','الآذان','adhan','azan','athan','aazan'])
+        if named and adhan or it.startswith('Islamic_Tape-899') and n.startswith('427') or it=='Athan_Mawsoa_mp3' and named:
             want.append((it,n))
 print('CANDIDATES', len(want))
 m = WhisperModel('medium', compute_type='int8')
-for it,n in want[:25]:
+for it,n in want[:45]:
+    print('FILE',it,n,flush=True)
     url=f'https://archive.org/download/{it}/{urllib.parse.quote(n)}'
     try:
         open('a.mp3','wb').write(requests.get(url,timeout=120).content)
-        dur=subprocess.run(['ffprobe','-v','error','-show_entries','format=duration,bit_rate','-of','csv=p=0','a.mp3'],capture_output=True,text=True).stdout.strip()
-        if float(dur.split(',')[0])>480: print('SKIP long',url,dur); continue
-        segs,_=m.transcribe('a.mp3',language='ar',condition_on_previous_text=False)
+        segs,info=m.transcribe('a.mp3',language='ar',condition_on_previous_text=False)
+        if info.duration>480: print('SKIP long',url,info.duration); continue
+        dur=f'{info.duration:.0f}s {len(open("a.mp3","rb").read())}b'
         t=' | '.join(f'[{s.start:.0f}-{s.end:.0f}] {s.text.strip()}' for s in segs)
         print('RESULT',url,dur,'FAJR' if 'خير من النوم' in t else '-',t,flush=True)
     except Exception as e:
